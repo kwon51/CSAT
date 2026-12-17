@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSAT Economics LLM Benchmark</title>
+<script src="https://cdn.plot.ly/plotly-3.5.0.min.js" charset="utf-8"></script>
+<style>
+:root{
+  --bg:#fbfaf7; --panel:#ffffff; --ink:#1d1d1b; --muted:#6b6a65; --line:#e6e3dc;
+  --accent:#2f5d8a; --soft:#f2f0ea; --good:#2e7d4f; --bad:#b3412f;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+header.top{border-bottom:1px solid var(--line);background:var(--panel)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+header.top .wrap{padding-top:36px;padding-bottom:28px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+h1{font-size:30px;line-height:1.2;margin:0 0 10px;font-weight:700}
+.lede{color:var(--muted);max-width:760px;margin:0}
+nav.toc{position:sticky;top:0;z-index:5;background:rgba(251,250,247,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.toc .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav.toc a{white-space:nowrap;color:var(--muted);text-decoration:none;font-size:13px;padding:4px 10px;border-radius:999px}
+nav.toc a:hover{background:var(--soft);color:var(--ink)}
+section{padding:40px 0 8px;scroll-margin-top:44px}
+h2{font-size:22px;margin:0 0 6px}
+h2 .num{color:var(--muted);font-weight:500;margin-right:6px}
+h3{font-size:16px;margin:26px 0 8px}
+p.note{color:var(--muted);margin:4px 0 14px;max-width:820px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:14px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:22px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi .v{font-size:26px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:12.5px;color:var(--muted);margin-top:4px}
+.callout{border-left:3px solid var(--accent);background:var(--panel);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:900px}
+.callout ul{margin:6px 0 0;padding-left:18px}
+.callout li{margin:3px 0}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}
+th{font-size:12px;color:var(--muted);font-weight:600;background:var(--soft);position:sticky;top:0}
+th:first-child,td:first-child,th.l,td.l{text-align:left}
+.scroll{overflow-x:auto}
+tr.click{cursor:pointer}
+tr.click:hover td{background:#f7f5ef}
+tr.sel td{background:#eef3f8}
+.model{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.model img{width:20px;height:20px;border-radius:4px}
+.model .prov{color:var(--muted);font-size:12px}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.tabs button{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:5px 12px;border-radius:999px;font-size:13px;cursor:pointer}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}}
+.plot{width:100%;min-height:320px}
+.detail{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 28px}
+.detail h4{margin:0 0 6px;font-size:13px;color:var(--muted);font-weight:600}
+.bar{display:grid;grid-template-columns:150px 1fr 64px;align-items:center;gap:8px;font-size:12.5px;margin:3px 0}
+.bar .track{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}
+.bar .fill{height:100%;border-radius:4px}
+.bar .val{text-align:right;font-variant-numeric:tabular-nums}
+.chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--soft);margin:2px 4px 2px 0}
+.chip.timeout{background:#fbe3de;color:var(--bad)}
+.chip.invalid_answer{background:#fdf0d8;color:#8a5a00}
+.chip.ok{background:#e9eef5;color:#2f4f73}
+.diagram{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+.diagram .box{flex:1 1 200px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.diagram .box b{display:block;margin-bottom:4px}
+.diagram .arrow{align-self:center;color:var(--muted);font-size:20px}
+.formula td{text-align:left}
+footer{color:var(--muted);font-size:12.5px;padding:40px 0 60px;border-top:1px solid var(--line);margin-top:40px}
+.muted{color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <p class="eyebrow">CSAT Economics · LLM Benchmark · 2027 update</p>
+  <h1>Can LLMs solve Korean CSAT economics problems they have never seen?</h1>
+  <p class="lede">A cross-generator benchmark: four frontier models rewrite past CSAT and mock-exam economics items into new variants, and every model is scored only on variants written by <em>other</em> models. A separate check runs the 2027 CSAT itself.</p>
+  <div class="kpis" id="kpis"></div>
+</div></header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#summary">Summary</a><a href="#design">1 Design</a><a href="#leaderboard">2 Leaderboard</a>
+  <a href="#cross">3 Generator × Solver</a><a href="#breakdown">4 Breakdowns</a><a href="#similarity">5 Similarity</a>
+  <a href="#cost">6 Cost & Speed</a><a href="#errors">7 Errors</a><a href="#csat2027">8 2027 CSAT</a>
+  <a href="#previous">9 Previous round</a><a href="#method">Methodology</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="summary">
+  <h2>Summary</h2>
+  <div class="callout" id="summaryText"></div>
+</section>
+
+<section id="design">
+  <h2><span class="num">1</span>Benchmark design</h2>
+  <p class="note">Each generator model produced variants of the original items with one of two prompting methods. A generator never solves its own variants. Solar Pro 4 does not generate, so it solves every variant.</p>
+  <div class="diagram" id="designDiagram"></div>
+  <div class="grid2">
+    <div class="card"><h3 style="margin-top:0">Variant items by generator and method</h3><div id="genMethodTable" class="scroll"></div></div>
+    <div class="card"><h3 style="margin-top:0">Original items by source exam and year</h3><div id="origTable" class="scroll"></div>
+      <p class="note" style="margin-top:10px">CSAT = official exam; MCSAT6 / MCSAT9 = June / September mock exams of the same academic year. The 2027 CSAT is <b>not</b> among the originals; it is tested separately in section 8.</p></div>
+  </div>
+  <div class="card" id="validationCard"></div>
+</section>
+
+<section id="leaderboard">
+  <h2><span class="num">2</span>Leaderboard (paper Table 1)</h2>
+  <p class="note">Sorted by Overall Pass@1. Each solver saw a different item set (it skips its own variants), so the item counts differ. Click a model to see its sub-scores.</p>
+  <div class="card scroll"><table id="lbTable"></table></div>
+  <div class="card" id="lbDetail"></div>
+</section>
+
+<section id="cross">
+  <h2><span class="num">3</span>Generator × solver (paper Table A1)</h2>
+  <p class="note">Overall Pass@1 for every generator–solver pair. Blank cells are self-generated sets, excluded by design. Read a row to see how hard that generator's variants were.</p>
+  <div class="card"><div id="crossPlot" class="plot"></div></div>
+</section>
+
+<section id="breakdown">
+  <h2><span class="num">4</span>Breakdowns</h2>
+  <p class="note" id="breakdownNote"></p>
+  <div class="tabs" id="bdTabs"></div>
+  <div class="card"><div id="bdPlot" class="plot"></div><p class="note" id="bdComp"></p></div>
+</section>
+
+<section id="similarity">
+  <h2><span class="num">5</span>Similarity to the original item</h2>
+  <p class="note">Cosine similarity between each variant and its original item. Lower similarity means the variant is further from anything a model could have memorised.</p>
+  <div class="grid2">
+    <div class="card"><h3 style="margin-top:0">Variants by similarity and method</h3><div id="simHist" class="plot"></div></div>
+    <div class="card"><h3 style="margin-top:0">Overall Pass@1 by similarity</h3><div id="simAcc" class="plot"></div></div>
+  </div>
+  <p class="note" id="simNote"></p>
+</section>
+
+<section id="cost">
+  <h2><span class="num">6</span>Cost, speed and tokens</h2>
+  <p class="note">Total cost depends on how many items a model solved, so cost is shown per 100 items. Response time excludes timeouts. All models ran with API default settings (no reasoning-effort option sent).</p>
+  <div class="grid2">
+    <div class="card"><h3 style="margin-top:0">Average response time vs. cost per 100 items</h3><div id="costPlot" class="plot"></div></div>
+    <div class="card"><h3 style="margin-top:0">Average tokens per item</h3><div id="tokPlot" class="plot"></div></div>
+  </div>
+</section>
+
+<section id="errors">
+  <h2><span class="num">7</span>Errors and missed items</h2>
+  <p class="note">A wrong result is one of: an incorrect answer, an invalid answer (no parsable final choice), or a timeout. With accuracy near the ceiling, the individual misses are the most informative part of the benchmark.</p>
+  <div class="grid2">
+    <div class="card"><h3 style="margin-top:0">Wrong results by type</h3><div id="errPlot" class="plot"></div></div>
+    <div class="card"><h3 style="margin-top:0">How many solvers missed each variant</h3><div id="missPlot" class="plot"></div></div>
+  </div>
+  <h3>Variants missed by at least one of the four frontier models</h3>
+  <p class="note">Item metadata only; item text is not published. Chips show every solver that missed the item and how.</p>
+  <div class="card scroll"><table id="failTable"></table></div>
+</section>
+
+<section id="csat2027">
+  <h2><span class="num">8</span>2027 CSAT (held-out exam)</h2>
+  <p class="note" id="csatNote"></p>
+  <div class="card scroll"><table id="csatTable"></table></div>
+  <div class="card" id="csatComp"></div>
+</section>
+
+<section id="previous">
+  <h2><span class="num">9</span>Previous round (July 2026)</h2>
+  <p class="note">The first version of this report evaluated ten model configurations on the <b>original</b> 300 items (CSAT, MCSAT6 and MCSAT9, 2022–2026). The two rounds use different models, items and settings, so their numbers are not directly comparable.</p>
+  <div class="card scroll"><table>
+    <thead><tr><th>Model (configuration)</th><th>Overall Pass@1</th><th>Error rate</th><th>Avg. time (s)</th></tr></thead>
+    <tbody>
+      <tr><td>GPT-5.3 Codex (high)</td><td>100.0%</td><td>0.0%</td><td>15.4</td></tr>
+      <tr><td>Gemini 3.1 Pro (default)</td><td>99.7%</td><td>0.0%</td><td>15.2</td></tr>
+      <tr><td>Gemini 3.1 Pro (xhigh)</td><td>99.3%</td><td>0.0%</td><td>16.0</td></tr>
+      <tr><td>Grok-4 (default)</td><td>92.7%</td><td>6.3%</td><td>72.3</td></tr>
+      <tr><td>Grok-4 (max)</td><td>91.7%</td><td>6.3%</td><td>68.9</td></tr>
+      <tr><td>K-Exaone 236B (default)</td><td>66.3%</td><td>33.0%</td><td>115.8</td></tr>
+      <tr><td>GPT-5.3 Codex (default)</td><td>54.3%</td><td>0.0%</td><td>1.4</td></tr>
+      <tr><td>Claude Sonnet 4.5 (default)</td><td>53.3%</td><td>0.0%</td><td>2.3</td></tr>
+      <tr><td>Claude Sonnet 4.5 (max)</td><td>52.3%</td><td>0.0%</td><td>2.2</td></tr>
+      <tr><td>Solar Pro3 (default)</td><td>40.7%</td><td>0.0%</td><td>5.3</td></tr>
+    </tbody></table></div>
+  <p class="note">In that round the gap between models was wide (40.7–100%). In this round, four of five solvers are above 98.6% even on unseen variants, so the benchmark now separates models mainly by reliability, cost and speed.</p>
+</section>
+
+<section id="method">
+  <h2>Methodology</h2>
+  <div class="card"><table class="formula">
+    <thead><tr><th>Metric</th><th>Definition</th></tr></thead>
+    <tbody>
+      <tr><td>Overall Pass@1</td><td>correct / items. Timeouts and invalid answers count as wrong.</td></tr>
+      <tr><td>Valid-Response Pass@1</td><td>correct / (items − timeouts). Invalid answers still count as wrong.</td></tr>
+      <tr><td>Error rate</td><td>(timeouts + invalid answers) / items. A response-failure rate, not 1 − Pass@1.</td></tr>
+      <tr><td>Known cost (USD)</td><td>Sum of costs computed from reported token usage and public list prices; rows with unknown cost add 0.</td></tr>
+      <tr><td>Average response time</td><td>Total elapsed seconds (including retries and waits) over non-timeout items / number of those items.</td></tr>
+      <tr><td>Cost efficiency</td><td>(correct / known cost) × 0.001</td></tr>
+      <tr><td>Speed efficiency</td><td>Correct non-timeout items / total seconds (correct answers per second).</td></tr>
+    </tbody></table>
+    <p class="note" style="margin-top:12px">Pass@1, single attempt per item; retries only for network errors. All models were called with API default settings. Every variant passed both an LLM consistency check and a researcher review. The build script recomputes Table 1 and Table A1 from item-level results and checks them against the evaluation summary sheets before publishing.</p>
+  </div>
+</section>
+
+<footer>Built <span id="built"></span> from item-level evaluation results. Source: <a href="https://github.com/kwon51/CSAT">github.com/kwon51/CSAT</a>.</footer>
+</main>
+
+<script>
+const D = {"meta":{"rows":9012,"items":2253,"originals":332,"solvers":5,"generators":4,"methods":{"method1":644,"method2":1609},"human_pass":2253,"llm_pass":2253,"numbers_match_m1":644,"similarity_mean":0.495,"similarity_min":0.013,"similarity_max":0.85,"original_exam_year":{"2022":{"CSAT":20,"MCSAT6":20,"MCSAT9":20},"2023":{"CSAT":19,"MCSAT6":18,"MCSAT9":19},"2024":{"CSAT":18,"MCSAT6":20,"MCSAT9":19},"2025":{"CSAT":20,"MCSAT6":20,"MCSAT9":20},"2026":{"CSAT":20,"MCSAT6":20,"MCSAT9":19},"2027":{"CSAT":0,"MCSAT6":20,"MCSAT9":20}},"built":"2026-12-17"},"solvers":[{"items":1614,"correct":1614,"timeout":0,"invalid":0,"error_rate":0.0,"pass1":1.0,"valid_pass1":1.0,"cost":17.373392,"cost_per_100":1.076418,"total_sec":28324.8316,"mean_sec":17.549462,"cost_eff":0.092901,"speed_eff":0.056982,"unknown_cost_rows":0,"provider":"Gemini","model":"gemini-4-argon","logo":"logos/google.svg","color":"#4285F4","generators":["Claude","Grok","OpenAI"],"out_tokens":986.062577,"reasoning_tokens":35.016729,"input_tokens":451.77881},{"items":1602,"correct":1601,"timeout":0,"invalid":0,"error_rate":0.0,"pass1":0.999376,"valid_pass1":0.999376,"cost":41.661048,"cost_per_100":2.600565,"total_sec":17125.5279,"mean_sec":10.690092,"cost_eff":0.038429,"speed_eff":0.093486,"unknown_cost_rows":0,"provider":"Claude","model":"claude-opus-5-5","logo":"logos/anthropic.svg","color":"#D97757","generators":["Gemini","Grok","OpenAI"],"out_tokens":1148.858302,"reasoning_tokens":225.036829,"input_tokens":757.120474},{"items":1474,"correct":1469,"timeout":0,"invalid":3,"error_rate":0.002035,"pass1":0.996608,"valid_pass1":0.996608,"cost":12.21955,"cost_per_100":0.829006,"total_sec":18380.6081,"mean_sec":12.469883,"cost_eff":0.120217,"speed_eff":0.079921,"unknown_cost_rows":0,"provider":"OpenAI","model":"gpt-6.1-sol","logo":"logos/openai.svg","color":"#10A37F","generators":["Claude","Gemini","Grok"],"out_tokens":732.357531,"reasoning_tokens":48.243555,"input_tokens":483.242877},{"items":2069,"correct":2052,"timeout":9,"invalid":6,"error_rate":0.00725,"pass1":0.991783,"valid_pass1":0.996117,"cost":47.870666,"cost_per_100":2.31371,"total_sec":116924.1502,"mean_sec":56.759296,"cost_eff":0.042865,"speed_eff":0.01755,"unknown_cost_rows":17,"provider":"Grok","model":"grok-4.7","logo":"logos/xai.svg","color":"#5B5B5B","generators":["Claude","Gemini","OpenAI"],"out_tokens":3579.739279,"reasoning_tokens":3189.568391,"input_tokens":1738.202729},{"items":2253,"correct":2000,"timeout":0,"invalid":18,"error_rate":0.007989,"pass1":0.887705,"valid_pass1":0.887705,"cost":2.59243,"cost_per_100":0.115066,"total_sec":28438.503,"mean_sec":12.622505,"cost_eff":0.771477,"speed_eff":0.070327,"unknown_cost_rows":0,"provider":"Upstage","model":"solar-pro4-260806","logo":"logos/solar.svg","color":"#8E5CF0","generators":["Claude","Gemini","Grok","OpenAI"],"out_tokens":861.380382,"reasoning_tokens":0.0,"input_tokens":390.000888}],"cross":[{"generator":"Claude","solver":"Gemini","items":651,"correct":651,"pass1":1.0,"valid_pass1":1.0,"error_rate":0.0,"timeout":0,"invalid":0},{"generator":"Claude","solver":"Grok","items":651,"correct":647,"pass1":0.993856,"valid_pass1":0.996918,"error_rate":0.006144,"timeout":2,"invalid":2},{"generator":"Claude","solver":"OpenAI","items":651,"correct":649,"pass1":0.996928,"valid_pass1":0.996928,"error_rate":0.003072,"timeout":0,"invalid":2},{"generator":"Claude","solver":"Upstage","items":651,"correct":582,"pass1":0.894009,"valid_pass1":0.894009,"error_rate":0.006144,"timeout":0,"invalid":4},{"generator":"Gemini","solver":"Claude","items":639,"correct":639,"pass1":1.0,"valid_pass1":1.0,"error_rate":0.0,"timeout":0,"invalid":0},{"generator":"Gemini","solver":"Grok","items":639,"correct":630,"pass1":0.985915,"valid_pass1":0.995261,"error_rate":0.010955,"timeout":6,"invalid":1},{"generator":"Gemini","solver":"OpenAI","items":639,"correct":637,"pass1":0.99687,"valid_pass1":0.99687,"error_rate":0.0,"timeout":0,"invalid":0},{"generator":"Gemini","solver":"Upstage","items":639,"correct":559,"pass1":0.874804,"valid_pass1":0.874804,"error_rate":0.01252,"timeout":0,"invalid":8},{"generator":"Grok","solver":"Claude","items":184,"correct":183,"pass1":0.994565,"valid_pass1":0.994565,"error_rate":0.0,"timeout":0,"invalid":0},{"generator":"Grok","solver":"Gemini","items":184,"correct":184,"pass1":1.0,"valid_pass1":1.0,"error_rate":0.0,"timeout":0,"invalid":0},{"generator":"Grok","solver":"OpenAI","items":184,"correct":183,"pass1":0.994565,"valid_pass1":0.994565,"error_rate":0.005435,"timeout":0,"invalid":1},{"generator":"Grok","solver":"Upstage","items":184,"correct":156,"pass1":0.847826,"valid_pass1":0.847826,"error_rate":0.01087,"timeout":0,"invalid":2},{"generator":"OpenAI","solver":"Claude","items":779,"correct":779,"pass1":1.0,"valid_pass1":1.0,"error_rate":0.0,"timeout":0,"invalid":0},{"generator":"OpenAI","solver":"Gemini","items":779,"correct":779,"pass1":1.0,"valid_pass1":1.0,"error_rate":0.0,"timeout":0,"invalid":0},{"generator":"OpenAI","solver":"Grok","items":779,"correct":775,"pass1":0.994865,"valid_pass1":0.996144,"error_rate":0.005135,"timeout":1,"invalid":3},{"generator":"OpenAI","solver":"Upstage","items":779,"correct":703,"pass1":0.902439,"valid_pass1":0.902439,"error_rate":0.005135,"timeout":0,"invalid":4}],"gen_items":{"Claude":651,"Gemini":639,"Grok":184,"OpenAI":779},"gen_method":{"Claude":{"method1":146,"method2":505},"Gemini":{"method1":179,"method2":460},"Grok":{"method1":137,"method2":47},"OpenAI":{"method1":182,"method2":597}},"breakdowns":{"method":{"title":"Variant method","levels":["Method 1: context change","Method 2: answer-based reverse generation"],"solvers":{"OpenAI":{"acc":[0.997835,0.996047],"n":[462,1012]},"Claude":{"acc":[1.0,0.999094],"n":[498,1104]},"Gemini":{"acc":[1.0,1.0],"n":[465,1149]},"Grok":{"acc":[0.986193,0.993598],"n":[507,1562]},"Upstage":{"acc":[0.835404,0.908639],"n":[644,1609]}}},"point":{"title":"Point value","levels":["2 pt","3 pt"],"solvers":{"OpenAI":{"acc":[0.998656,0.994521],"n":[744,730]},"Claude":{"acc":[1.0,0.998748],"n":[803,799]},"Gemini":{"acc":[1.0,1.0],"n":[809,805]},"Grok":{"acc":[0.997132,0.986315],"n":[1046,1023]},"Upstage":{"acc":[0.89418,0.881144],"n":[1134,1119]}}},"image":{"title":"Figure / table","levels":["No image","Image"],"solvers":{"OpenAI":{"acc":[0.996894,0.996063],"n":[966,508]},"Claude":{"acc":[1.0,0.998152],"n":[1061,541]},"Gemini":{"acc":[1.0,1.0],"n":[1057,557]},"Grok":{"acc":[0.988864,0.99723],"n":[1347,722]},"Upstage":{"acc":[0.878808,0.904639],"n":[1477,776]}}},"category":{"title":"Category","levels":["General Economics","Microeconomics","Macroeconomics","International Economics","Finance"],"solvers":{"OpenAI":{"acc":[0.990566,1.0,0.994253,0.996255,1.0],"n":[212,518,348,267,129]},"Claude":{"acc":[1.0,1.0,0.997297,1.0,1.0],"n":[216,555,370,302,159]},"Gemini":{"acc":[1.0,1.0,1.0,1.0,1.0],"n":[213,554,367,324,156]},"Grok":{"acc":[0.967857,0.998567,0.995943,0.9975,0.979798],"n":[280,698,493,400,198]},"Upstage":{"acc":[0.846906,0.899355,0.929658,0.825986,0.925234],"n":[307,775,526,431,214]}}},"reasoning":{"title":"Reasoning type","levels":["Conceptual reasoning","Numerical calculation","Comparative statics","Interpretation"],"solvers":{"OpenAI":{"acc":[0.995708,0.996212,1.0,1.0],"n":[466,792,199,17]},"Claude":{"acc":[0.997959,1.0,1.0,1.0],"n":[490,866,227,19]},"Gemini":{"acc":[1.0,1.0,1.0,1.0],"n":[474,890,234,16]},"Grok":{"acc":[0.99683,0.987478,0.9967,1.0],"n":[631,1118,303,17]},"Upstage":{"acc":[0.943231,0.856792,0.884735,0.913043],"n":[687,1222,321,23]}}},"exam":{"title":"Source exam","levels":["CSAT","MCSAT6","MCSAT9"],"solvers":{"OpenAI":{"acc":[0.994885,0.99631,0.998152],"n":[391,542,541]},"Claude":{"acc":[1.0,0.998273,1.0],"n":[428,579,595]},"Gemini":{"acc":[1.0,1.0,1.0],"n":[425,586,603]},"Grok":{"acc":[0.992995,0.995816,0.987196],"n":[571,717,781]},"Upstage":{"acc":[0.854545,0.908416,0.891667],"n":[605,808,840]}}},"year":{"title":"Source year","levels":["2022","2023","2024","2025","2026","2027"],"solvers":{"OpenAI":{"acc":[1.0,0.996032,0.991525,0.996528,1.0,0.994475],"n":[287,252,236,288,230,181]},"Claude":{"acc":[1.0,1.0,1.0,0.996656,1.0,1.0],"n":[302,267,267,299,270,197]},"Gemini":{"acc":[1.0,1.0,1.0,1.0,1.0,1.0],"n":[311,278,278,294,259,194]},"Grok":{"acc":[1.0,0.991098,0.98806,0.997481,0.997126,0.969112],"n":[393,337,335,397,348,259]},"Upstage":{"acc":[0.867749,0.92328,0.852151,0.903756,0.883469,0.898917],"n":[431,378,372,426,369,277]}}}},"composition":{"method":{"levels":["Method 1: context change","Method 2: answer-based reverse generation"],"items":[644,1609]},"point":{"levels":["2 pt","3 pt"],"items":[1134,1119]},"image":{"levels":["No image","Image"],"items":[1477,776]},"category":{"levels":["General Economics","Microeconomics","Macroeconomics","International Economics","Finance"],"items":[307,775,526,431,214]},"reasoning":{"levels":["Conceptual reasoning","Numerical calculation","Comparative statics","Interpretation"],"items":[687,1222,321,23]},"exam":{"levels":["CSAT","MCSAT6","MCSAT9"],"items":[605,808,840]},"year":{"levels":["2022","2023","2024","2025","2026","2027"],"items":[431,378,372,426,369,277]}},"similarity":{"bins":["0.0–0.2","0.2–0.4","0.4–0.6","0.6–0.8","0.8–1.0"],"items":{"method1":[4,27,140,355,118],"method2":[384,421,325,369,110]},"solvers":{"OpenAI":{"acc":[0.990244,0.992366,1.0,0.998179,1.0],"n":[205,262,273,549,185]},"Claude":{"acc":[0.996324,1.0,1.0,1.0,1.0],"n":[272,324,358,507,141]},"Gemini":{"acc":[1.0,1.0,1.0,1.0,1.0],"n":[306,318,331,500,159]},"Grok":{"acc":[0.997375,0.990909,0.979215,0.996753,0.994975],"n":[381,440,433,616,199]},"Upstage":{"acc":[0.925258,0.933036,0.866667,0.859116,0.868421],"n":[388,448,465,724,228]}},"mean_by_method":{"method1":0.674,"method2":0.424}},"failures":{"status_by_solver":{"Claude":{"incorrect":1,"invalid":0,"timeout":0},"Gemini":{"incorrect":0,"invalid":0,"timeout":0},"Grok":{"incorrect":2,"invalid":6,"timeout":9},"OpenAI":{"incorrect":2,"invalid":3,"timeout":0},"Upstage":{"incorrect":235,"invalid":18,"timeout":0}},"miss_distribution":{"0":1992,"1":249,"2":9,"3":3},"all_correct_items":1992,"frontier_items":[{"prob_id":"CSAT-2024-10__Gemini__method2_set1","original":"CSAT-2024-10","generator":"Gemini","method":"method2","category":"General Economics","reasoning":"Numerical calculation","point":3,"image":"No image","missed_by":[{"solver":"OpenAI","status":"ok"},{"solver":"Grok","status":"ok"},{"solver":"Upstage","status":"ok"}]},{"prob_id":"CSAT-2024-10__Gemini__method2_set2","original":"CSAT-2024-10","generator":"Gemini","method":"method2","category":"General Economics","reasoning":"Numerical calculation","point":3,"image":"No image","missed_by":[{"solver":"OpenAI","status":"ok"},{"solver":"Grok","status":"ok"},{"solver":"Upstage","status":"ok"}]},{"prob_id":"MCSAT6-2025-01__Grok__method2_set2","original":"MCSAT6-2025-01","generator":"Grok","method":"method2","category":"Macroeconomics","reasoning":"Conceptual reasoning","point":3,"image":"Image","missed_by":[{"solver":"OpenAI","status":"invalid_answer"},{"solver":"Claude","status":"ok"},{"solver":"Upstage","status":"ok"}]},{"prob_id":"MCSAT6-2027-15__Claude__method1_set2","original":"MCSAT6-2027-15","generator":"Claude","method":"method1","category":"International Economics","reasoning":"Numerical calculation","point":3,"image":"No image","missed_by":[{"solver":"OpenAI","status":"invalid_answer"},{"solver":"Upstage","status":"ok"}]},{"prob_id":"MCSAT9-2024-11__OpenAI__method2_set2","original":"MCSAT9-2024-11","generator":"OpenAI","method":"method2","category":"Finance","reasoning":"Numerical calculation","point":2,"image":"No image","missed_by":[{"solver":"Grok","status":"invalid_answer"},{"solver":"Upstage","status":"ok"}]},{"prob_id":"MCSAT9-2027-05__Claude__method1_set1","original":"MCSAT9-2027-05","generator":"Claude","method":"method1","category":"General Economics","reasoning":"Numerical calculation","point":3,"image":"No image","missed_by":[{"solver":"Grok","status":"timeout"},{"solver":"Upstage","status":"ok"}]},{"prob_id":"MCSAT9-2027-05__Claude__method1_set2","original":"MCSAT9-2027-05","generator":"Claude","method":"method1","category":"General Economics","reasoning":"Numerical calculation","point":3,"image":"No image","missed_by":[{"solver":"Grok","status":"timeout"},{"solver":"Upstage","status":"ok"}]},{"prob_id":"MCSAT9-2027-05__Gemini__method1_set1","original":"MCSAT9-2027-05","generator":"Gemini","method":"method1","category":"General Economics","reasoning":"Numerical calculation","point":3,"image":"No image","missed_by":[{"solver":"Grok","status":"timeout"},{"solver":"Upstage","status":"ok"}]},{"prob_id":"MCSAT9-2027-05__Gemini__method1_set2","original":"MCSAT9-2027-05","generator":"Gemini","method":"method1","category":"General Economics","reasoning":"Numerical calculation","point":3,"image":"No image","missed_by":[{"solver":"Grok","status":"timeout"},{"solver":"Upstage","status":"ok"}]},{"prob_id":"MCSAT9-2027-05__Gemini__method2_set1","original":"MCSAT9-2027-05","generator":"Gemini","method":"method2","category":"General Economics","reasoning":"Numerical calculation","point":3,"image":"No image","missed_by":[{"solver":"Grok","status":"timeout"},{"solver":"Upstage","status":"ok"}]},{"prob_id":"MCSAT9-2027-05__Gemini__method2_set2","original":"MCSAT9-2027-05","generator":"Gemini","method":"method2","category":"General Economics","reasoning":"Numerical calculation","point":3,"image":"No image","missed_by":[{"solver":"Grok","status":"timeout"},{"solver":"Upstage","status":"ok"}]},{"prob_id":"MCSAT9-2027-05__OpenAI__method1_set1","original":"MCSAT9-2027-05","generator":"OpenAI","method":"method1","category":"General Economics","reasoning":"Numerical calculation","point":3,"image":"No image","missed_by":[{"solver":"Grok","status":"timeout"},{"solver":"Upstage","status":"ok"}]},{"prob_id":"CSAT-2023-14__Gemini__method1_set1","original":"CSAT-2023-14","generator":"Gemini","method":"method1","category":"Finance","reasoning":"Numerical calculation","point":3,"image":"No image","missed_by":[{"solver":"Grok","status":"timeout"}]},{"prob_id":"CSAT-2023-14__Gemini__method1_set2","original":"CSAT-2023-14","generator":"Gemini","method":"method1","category":"Finance","reasoning":"Numerical calculation","point":3,"image":"No image","missed_by":[{"solver":"Grok","status":"timeout"}]},{"prob_id":"MCSAT6-2023-08__OpenAI__method2_set1","original":"MCSAT6-2023-08","generator":"OpenAI","method":"method2","category":"Macroeconomics","reasoning":"Numerical calculation","point":2,"image":"Image","missed_by":[{"solver":"Grok","status":"invalid_answer"}]},{"prob_id":"MCSAT6-2024-09__Claude__method2_set2","original":"MCSAT6-2024-09","generator":"Claude","method":"method2","category":"International Economics","reasoning":"Comparative statics","point":3,"image":"No image","missed_by":[{"solver":"Grok","status":"invalid_answer"}]},{"prob_id":"MCSAT6-2025-01__OpenAI__method2_set1","original":"MCSAT6-2025-01","generator":"OpenAI","method":"method2","category":"Macroeconomics","reasoning":"Conceptual reasoning","point":3,"image":"Image","missed_by":[{"solver":"Grok","status":"invalid_answer"}]},{"prob_id":"MCSAT9-2023-02__Claude__method2_set1","original":"MCSAT9-2023-02","generator":"Claude","method":"method2","category":"Macroeconomics","reasoning":"Conceptual reasoning","point":2,"image":"Image","missed_by":[{"solver":"OpenAI","status":"invalid_answer"}]},{"prob_id":"MCSAT9-2026-06__Claude__method2_set2","original":"MCSAT9-2026-06","generator":"Claude","method":"method2","category":"Microeconomics","reasoning":"Conceptual reasoning","point":3,"image":"No image","missed_by":[{"solver":"Grok","status":"invalid_answer"}]},{"prob_id":"MCSAT9-2027-06__Gemini__method2_set2","original":"MCSAT9-2027-06","generator":"Gemini","method":"method2","category":"Finance","reasoning":"Numerical calculation","point":2,"image":"No image","missed_by":[{"solver":"Grok","status":"invalid_answer"}]}],"solvers_per_item":4},"csat2027":{"items":20,"rows":[{"provider":"Gemini","model":"gemini-4-argon","logo":"logos/google.svg","color":"#4285F4","items":20,"correct":20,"pass1":1.0,"mean_sec":18.99508,"cost":0.23869,"timeout":0,"invalid":0},{"provider":"Claude","model":"claude-opus-5-5","logo":"logos/anthropic.svg","color":"#D97757","items":20,"correct":20,"pass1":1.0,"mean_sec":10.46386,"cost":0.54046,"timeout":0,"invalid":0},{"provider":"OpenAI","model":"gpt-6.1-sol","logo":"logos/openai.svg","color":"#10A37F","items":20,"correct":20,"pass1":1.0,"mean_sec":12.557515,"cost":0.178882,"timeout":0,"invalid":0},{"provider":"Grok","model":"grok-4.7","logo":"logos/xai.svg","color":"#5B5B5B","items":20,"correct":20,"pass1":1.0,"mean_sec":87.90701,"cost":0.610842,"timeout":0,"invalid":0},{"provider":"Upstage","model":"solar-pro4-260806","logo":"logos/solar.svg","color":"#8E5CF0","items":20,"correct":20,"pass1":1.0,"mean_sec":43.06313,"cost":0.093209,"timeout":0,"invalid":0}],"composition":{"Category":{"Microeconomics":6,"Macroeconomics":5,"General Economics":4,"Finance":3,"International Economics":2},"Point value":{"2 pt":10,"3 pt":10},"Figure / table":{"No image":14,"Image":6},"Reasoning type":{"Interpretation":7,"Numerical calculation":6,"Conceptual reasoning":4,"Comparative statics":3}},"in_variant_pool":false},"providers":{"OpenAI":{"logo":"logos/openai.svg","color":"#10A37F"},"Claude":{"logo":"logos/anthropic.svg","color":"#D97757"},"Gemini":{"logo":"logos/google.svg","color":"#4285F4"},"Grok":{"logo":"logos/xai.svg","color":"#5B5B5B"},"Upstage":{"logo":"logos/solar.svg","color":"#8E5CF0"}},"frontier":["Claude","Gemini","OpenAI","Grok"]};
+const P = D.providers;
+const pct = (x, d=2) => x == null ? "–" : (x*100).toFixed(d) + "%";
+const num = (x, d=1) => x == null ? "–" : Number(x).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const int = x => Number(x).toLocaleString("en-US");
+const $ = id => document.getElementById(id);
+const byProv = Object.fromEntries(D.solvers.map(s => [s.provider, s]));
+const order = D.solvers.map(s => s.provider);
+const name = p => byProv[p] ? byProv[p].model : p;
+const modelCell = p => `<span class="model"><img src="${P[p].logo}" alt=""><span><span class="mono">${name(p)}</span> <span class="prov">${p}</span></span></span>`;
+const FONT = {family:'-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif', size:12, color:'#1d1d1b'};
+const CFG = {displayModeBar:false, responsive:true};
+const base = (extra={}) => Object.assign({font:FONT, paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', margin:{l:60,r:16,t:10,b:50}}, extra);
+const SEQ = [[0,'#b3412f'],[0.5,'#f1d7a8'],[0.85,'#cfe0ee'],[1,'#2f5d8a']];
+
+// ---------- KPIs ----------
+const m = D.meta;
+const csatAll = D.csat2027.rows.every(r => r.correct === r.items);
+$('kpis').innerHTML = [
+  [int(m.rows), 'item-level evaluations'],
+  [int(m.items), 'variant items'],
+  [int(m.originals), 'original exam items'],
+  [`${m.generators} → ${m.solvers}`, 'generators → solvers'],
+  [`${D.csat2027.rows.filter(r=>r.correct===r.items).length}/${D.csat2027.rows.length}`, `models perfect on the 2027 CSAT (${D.csat2027.items} items)`],
+].map(([v,l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+$('built').textContent = m.built;
+
+// ---------- Summary ----------
+(() => {
+  const S = D.solvers, top = S.filter(s => D.frontier.includes(s.provider));
+  const lo = Math.min(...top.map(s=>s.pass1)), hi = Math.max(...top.map(s=>s.pass1));
+  const sol = byProv['Upstage'];
+  const fast = [...S].sort((a,b)=>a.mean_sec-b.mean_sec)[0];
+  const cheap = [...S].sort((a,b)=>a.cost_per_100-b.cost_per_100)[0];
+  const grok = byProv['Grok'];
+  const nf = D.failures.frontier_items.length;
+  $('summaryText').innerHTML = `<b>Key findings</b><ul>
+    <li>The four frontier solvers score <b>${pct(lo,1)}–${pct(hi,1)}</b> Overall Pass@1 on variants they did not write. Differences of a few tenths of a point among them should not be read as a ranking.</li>
+    <li><span class="mono">${sol.model}</span> is the only solver clearly below the ceiling at <b>${pct(sol.pass1,1)}</b>, which makes it the most sensitive probe of item difficulty in sections 3–5.</li>
+    <li>Only <b>${nf}</b> of ${int(m.items)} variants were missed by any frontier model. Every timeout came from <span class="mono">${grok.model}</span> (${grok.timeout}), which is also the slowest (${num(grok.mean_sec)} s per item on average) because it spends far more reasoning tokens.</li>
+    <li><span class="mono">${cheap.model}</span> is the cheapest at $${num(cheap.cost_per_100,2)} per 100 items; <span class="mono">${fast.model}</span> is the fastest at ${num(fast.mean_sec)} s per item.</li>
+    <li>On the held-out <b>2027 CSAT</b>, ${csatAll ? 'all five models answered every item correctly' : 'see section 8'}.</li></ul>`;
+})();
+
+// ---------- 1 Design ----------
+(() => {
+  const gens = Object.keys(D.gen_items);
+  $('designDiagram').innerHTML = `
+    <div class="box"><b>${m.originals} original items</b>CSAT, June (MCSAT6) and September (MCSAT9) mock exams, 2022–2027. Each item is converted to LaTeX, including figures and tables.</div>
+    <div class="arrow">→</div>
+    <div class="box"><b>${gens.length} generators → ${int(m.items)} variants</b>${gens.map(g=>`<span class="mono">${name(g)}</span>`).join(', ')}.<br>Method 1 (${int(m.methods.method1)}): change the background and context.<br>Method 2 (${int(m.methods.method2)}): reverse-generate from the answer.</div>
+    <div class="arrow">→</div>
+    <div class="box"><b>${m.solvers} solvers, Pass@1</b>Each generator's variants are solved by the other three generators plus <span class="mono">${name('Upstage')}</span>. ${int(m.rows)} evaluations in total.</div>`;
+  const methods = ['method1','method2'];
+  let h = `<table><thead><tr><th>Generator</th><th>Method 1</th><th>Method 2</th><th>Total</th></tr></thead><tbody>`;
+  gens.forEach(g => { const r = D.gen_method[g]; h += `<tr><td>${modelCell(g)}</td>${methods.map(x=>`<td>${int(r[x]||0)}</td>`).join('')}<td><b>${int(D.gen_items[g])}</b></td></tr>`; });
+  h += `<tr><td><b>Total</b></td><td>${int(m.methods.method1)}</td><td>${int(m.methods.method2)}</td><td><b>${int(m.items)}</b></td></tr></tbody></table>`;
+  $('genMethodTable').innerHTML = h;
+  const ey = m.original_exam_year, years = Object.keys(ey).sort(), exams = ['CSAT','MCSAT6','MCSAT9'];
+  let o = `<table><thead><tr><th>Exam</th>${years.map(y=>`<th>${y}</th>`).join('')}<th>Total</th></tr></thead><tbody>`;
+  exams.forEach(e => { const row = years.map(y => (ey[y]||{})[e]||0); o += `<tr><td>${e}</td>${row.map(v=>`<td>${v||'–'}</td>`).join('')}<td><b>${row.reduce((a,b)=>a+b,0)}</b></td></tr>`; });
+  $('origTable').innerHTML = o + '</tbody></table>';
+  $('validationCard').innerHTML = `<b>Item validation.</b> ${int(m.llm_pass)} of ${int(m.items)} variants passed the LLM item–answer consistency check and ${int(m.human_pass)} of ${int(m.items)} passed researcher review. For Method 1, ${int(m.numbers_match_m1)} of ${int(m.methods.method1)} variants keep the original numbers. Similarity to the original ranges from ${m.similarity_min} to ${m.similarity_max} (mean ${m.similarity_mean}).`;
+})();
+
+// ---------- 2 Leaderboard ----------
+(() => {
+  const cols = [
+    ['#','l'],['Solver','l'],['Items',''],['Overall Pass@1',''],['Valid-Resp. Pass@1',''],['Error rate',''],
+    ['Known cost (USD)',''],['Cost / 100 items',''],['Avg. time (s)',''],['Cost eff.',''],['Speed eff.','']];
+  let h = `<thead><tr>${cols.map(([c,k])=>`<th class="${k}">${c}</th>`).join('')}</tr></thead><tbody>`;
+  D.solvers.forEach((s,i) => {
+    h += `<tr class="click" data-p="${s.provider}"><td class="l">${i+1}</td><td class="l">${modelCell(s.provider)}</td>
+      <td>${int(s.items)}</td><td><b>${pct(s.pass1)}</b> <span class="muted">(${int(s.correct)})</span></td><td>${pct(s.valid_pass1)}</td>
+      <td>${pct(s.error_rate)}</td><td>$${num(s.cost,2)}</td><td>$${num(s.cost_per_100,2)}</td><td>${num(s.mean_sec)}</td>
+      <td>${num(s.cost_eff,3)}</td><td>${num(s.speed_eff,3)}</td></tr>`;
+  });
+  $('lbTable').innerHTML = h + '</tbody>';
+  const show = p => {
+    document.querySelectorAll('#lbTable tr.click').forEach(tr => tr.classList.toggle('sel', tr.dataset.p === p));
+    const s = byProv[p], col = P[p].color;
+    const blocks = Object.entries(D.breakdowns).map(([k,b]) => {
+      const r = b.solvers[p];
+      const bars = b.levels.map((lvl,i) => r.n[i] ? `<div class="bar"><span>${lvl} <span class="muted">(${int(r.n[i])})</span></span><div class="track"><div class="fill" style="width:${Math.max(0,(r.acc[i]-0.7)/0.3)*100}%;background:${col}"></div></div><span class="val">${pct(r.acc[i],1)}</span></div>` : '').join('');
+      return `<div><h4>${b.title}</h4>${bars}</div>`;
+    }).join('');
+    $('lbDetail').innerHTML = `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px">${modelCell(p)}
+      <span class="muted">Solved variants from: ${s.generators.map(g=>`<span class="mono">${name(g)}</span>`).join(', ')}</span></div>
+      <div class="detail">${blocks}</div><p class="note" style="margin-top:12px">Bars start at 70% to make small differences visible. Numbers in brackets are items.</p>`;
+  };
+  document.querySelectorAll('#lbTable tr.click').forEach(tr => tr.addEventListener('click', () => show(tr.dataset.p)));
+  show(order[0]);
+})();
+
+// ---------- 3 Cross ----------
+(() => {
+  const gens = Object.keys(D.gen_items), sols = order;
+  const z = [], text = [];
+  gens.forEach(g => {
+    const zr = [], tr = [];
+    sols.forEach(s => {
+      const c = D.cross.find(x => x.generator === g && x.solver === s);
+      zr.push(c ? c.pass1 : null);
+      tr.push(c ? `<b>${pct(c.pass1,1)}</b><br>${c.correct}/${c.items}` : '');
+    });
+    z.push(zr); text.push(tr);
+  });
+  Plotly.newPlot('crossPlot', [{type:'heatmap', z, x:sols.map(name), y:gens.map(g=>`${name(g)} (${D.gen_items[g]})`),
+    text, texttemplate:'%{text}', textfont:{size:12}, hovertemplate:'Generator %{y}<br>Solver %{x}<br>Pass@1 %{z:.2%}<extra></extra>',
+    colorscale:SEQ, zmin:0.8, zmax:1, xgap:3, ygap:3, colorbar:{tickformat:'.0%', thickness:10}}],
+    base({height:340, margin:{l:200,r:20,t:10,b:60}, xaxis:{title:{text:'Solver'}, side:'bottom'}, yaxis:{title:{text:''}, autorange:'reversed'}}), CFG);
+})();
+
+// ---------- 4 Breakdowns ----------
+(() => {
+  $('breakdownNote').innerHTML = `Overall Pass@1 by item attribute. Because each frontier solver skips its own variants, its mix of generators differs, so small gaps between solvers can come from that mix. <span class="mono">${name('Upstage')}</span> solved every variant and is the cleanest comparison across attributes. Colour scale starts at 80%.`;
+  const keys = Object.keys(D.breakdowns);
+  $('bdTabs').innerHTML = keys.map((k,i)=>`<button data-k="${k}" class="${i?'':'on'}">${D.breakdowns[k].title}</button>`).join('');
+  const draw = k => {
+    const b = D.breakdowns[k];
+    const z = order.map(p => b.solvers[p].acc);
+    const text = order.map(p => b.solvers[p].acc.map((a,i)=> a==null?'':`<b>${pct(a,1)}</b><br>n=${b.solvers[p].n[i]}`));
+    Plotly.react('bdPlot', [{type:'heatmap', z, x:b.levels, y:order.map(name), text, texttemplate:'%{text}', textfont:{size:12},
+      hovertemplate:'%{y}<br>%{x}<br>Pass@1 %{z:.2%}<extra></extra>', colorscale:SEQ, zmin:0.8, zmax:1, xgap:3, ygap:3,
+      colorbar:{tickformat:'.0%', thickness:10}}],
+      base({height:330, margin:{l:150,r:20,t:10,b:70}, yaxis:{autorange:'reversed'}}), CFG);
+    const c = D.composition[k];
+    $('bdComp').innerHTML = 'Variant items: ' + c.levels.map((l,i)=>`<span class="chip">${l}: ${int(c.items[i])}</span>`).join('');
+    document.querySelectorAll('#bdTabs button').forEach(bt => bt.classList.toggle('on', bt.dataset.k === k));
+  };
+  document.querySelectorAll('#bdTabs button').forEach(bt => bt.addEventListener('click', () => draw(bt.dataset.k)));
+  draw(keys[0]);
+})();
+
+// ---------- 5 Similarity ----------
+(() => {
+  const s = D.similarity;
+  Plotly.newPlot('simHist', [
+    {type:'bar', name:'Method 1 (context change)', x:s.bins, y:s.items.method1, marker:{color:'#9bb7d4'}},
+    {type:'bar', name:'Method 2 (reverse generation)', x:s.bins, y:s.items.method2, marker:{color:'#2f5d8a'}}],
+    base({barmode:'stack', height:320, legend:{orientation:'h', y:-0.25}, xaxis:{title:{text:'Cosine similarity to original'}}, yaxis:{title:{text:'Variant items'}}}), CFG);
+  Plotly.newPlot('simAcc', order.map(p => ({type:'scatter', mode:'lines+markers', name:name(p), x:s.bins, y:s.solvers[p].acc,
+      customdata:s.solvers[p].n, hovertemplate:'%{x}: %{y:.2%} (n=%{customdata})<extra>'+name(p)+'</extra>',
+      line:{color:P[p].color, width:2}, marker:{size:7}})),
+    base({height:320, legend:{orientation:'h', y:-0.25}, xaxis:{title:{text:'Cosine similarity to original'}}, yaxis:{tickformat:'.0%', range:[0.75,1.01]}}), CFG);
+  const u = s.solvers['Upstage'];
+  $('simNote').innerHTML = `Method 1 keeps more of the original wording (mean similarity ${s.mean_by_method.method1}) than Method 2 (${s.mean_by_method.method2}). The frontier solvers stay near 100% at every similarity level, so memorisation of the original items does not explain their scores. For <span class="mono">${name('Upstage')}</span>, Pass@1 ranges from ${pct(Math.min(...u.acc.filter(x=>x!=null)),1)} to ${pct(Math.max(...u.acc.filter(x=>x!=null)),1)} across bins, and it is <em>lower</em> on variants closer to the original. That pattern follows the method mix: Method 1 variants, which keep more of the original, are harder for it (${pct(D.breakdowns.method.solvers.Upstage.acc[0],1)} vs. ${pct(D.breakdowns.method.solvers.Upstage.acc[1],1)} on Method 2).`;
+})();
+
+// ---------- 6 Cost & speed ----------
+(() => {
+  const S = D.solvers;
+  Plotly.newPlot('costPlot', S.map(s => ({type:'scatter', mode:'markers+text', name:s.model, x:[s.mean_sec], y:[s.cost_per_100],
+      text:[s.model], textposition:'top center', marker:{size:10+30*(s.pass1-0.85)/0.15, color:s.color, line:{color:'#fff',width:1}},
+      hovertemplate:`${s.model}<br>Avg. time %{x:.1f} s<br>$%{y:.2f} per 100 items<br>Pass@1 ${pct(s.pass1)}<extra></extra>`})),
+    base({height:340, showlegend:false, xaxis:{title:{text:'Average response time (s)'}, rangemode:'tozero'}, yaxis:{title:{text:'USD per 100 items'}, rangemode:'tozero'}}), CFG);
+  Plotly.newPlot('tokPlot', [
+    {type:'bar', name:'Output (excl. reasoning)', x:S.map(s=>s.model), y:S.map(s=>s.out_tokens - s.reasoning_tokens), marker:{color:'#9bb7d4'}},
+    {type:'bar', name:'Reasoning', x:S.map(s=>s.model), y:S.map(s=>s.reasoning_tokens), marker:{color:'#2f5d8a'}}],
+    base({barmode:'stack', height:340, legend:{orientation:'h', y:-0.3}, yaxis:{title:{text:'Tokens per item'}}}), CFG);
+})();
+
+// ---------- 7 Errors ----------
+(() => {
+  const f = D.failures, kinds = [['incorrect','Incorrect answer','#c9a27a'],['invalid','Invalid answer','#e0b04f'],['timeout','Timeout','#b3412f']];
+  Plotly.newPlot('errPlot', kinds.map(([k,l,c]) => ({type:'bar', name:l, x:order.map(name), y:order.map(p=>f.status_by_solver[p][k]), marker:{color:c}})),
+    base({barmode:'stack', height:320, legend:{orientation:'h', y:-0.3}, yaxis:{title:{text:'Wrong results'}}}), CFG);
+  const md = f.miss_distribution, ks = Object.keys(md);
+  Plotly.newPlot('missPlot', [{type:'bar', x:ks.map(k=>k==='0'?'0 (all correct)':k), y:ks.map(k=>md[k]), marker:{color:'#2f5d8a'}, text:ks.map(k=>int(md[k])), textposition:'outside'}],
+    base({height:320, xaxis:{title:{text:`Solvers that missed the variant (of ${f.solvers_per_item})`}, type:'category'}, yaxis:{title:{text:'Variant items'}, type:'log'}}), CFG);
+  let h = `<thead><tr><th class="l">Variant</th><th class="l">Original</th><th class="l">Generator</th><th class="l">Method</th><th class="l">Category</th><th class="l">Reasoning</th><th>Pts</th><th class="l">Figure</th><th class="l">Missed by</th></tr></thead><tbody>`;
+  f.frontier_items.forEach(it => {
+    h += `<tr><td class="l mono">${it.prob_id}</td><td class="l mono">${it.original}</td><td class="l mono">${name(it.generator)}</td><td class="l">${it.method==='method1'?'M1':'M2'}</td>
+      <td class="l">${it.category}</td><td class="l">${it.reasoning}</td><td>${it.point}</td><td class="l">${it.image==='Image'?'Yes':'–'}</td>
+      <td class="l">${it.missed_by.map(x=>`<span class="chip ${x.status}">${name(x.solver)}${x.status==='ok'?'':' · '+x.status.replace('_answer','')}</span>`).join('')}</td></tr>`;
+  });
+  $('failTable').innerHTML = h + '</tbody>';
+})();
+
+// ---------- 8 2027 CSAT ----------
+(() => {
+  const c = D.csat2027;
+  $('csatNote').innerHTML = `The ${c.items} economics items of the 2027 CSAT were converted to LaTeX and given to each solver unchanged (no variants). ${c.in_variant_pool ? '' : 'The 2027 CSAT was not used as a source for any variant, so it is held out from the rest of the benchmark.'} It is a small set; a perfect score shows the exam is within reach, not that the models differ.`;
+  let h = `<thead><tr><th class="l">Solver</th><th>Correct</th><th>Pass@1</th><th>Avg. time (s)</th><th>Known cost (USD)</th></tr></thead><tbody>`;
+  c.rows.forEach(r => { h += `<tr><td class="l">${modelCell(r.provider)}</td><td>${r.correct} / ${r.items}</td><td><b>${pct(r.pass1,0)}</b></td><td>${num(r.mean_sec)}</td><td>$${num(r.cost,3)}</td></tr>`; });
+  $('csatTable').innerHTML = h + '</tbody>';
+  $('csatComp').innerHTML = '<b>Item composition</b><br>' + Object.entries(c.composition).map(([k,v]) =>
+    `<div style="margin-top:6px"><span class="muted">${k}:</span> ${Object.entries(v).map(([l,n])=>`<span class="chip">${l}: ${n}</span>`).join('')}</div>`).join('');
+})();
+</script>
+</body>
+</html>
