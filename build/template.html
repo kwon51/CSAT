@@ -6,334 +6,397 @@
 <title>CSAT Economics LLM Benchmark</title>
 <script src="https://cdn.plot.ly/plotly-3.5.0.min.js" charset="utf-8"></script>
 <style>
+/* Visual language carried over from the July 2026 report (Quarto + custom cards). */
 :root{
-  --bg:#fbfaf7; --panel:#ffffff; --ink:#1d1d1b; --muted:#6b6a65; --line:#e6e3dc;
-  --accent:#2f5d8a; --soft:#f2f0ea; --good:#2e7d4f; --bad:#b3412f;
+  --text:#212529; --ink:#111827; --muted:#5f6b7a; --muted2:#526174; --border:#d8dee8; --line:#eef2f7;
+  --soft:#f8fafc; --green:#22c55e; --yellow:#eab308; --red:#ef4444; --score:#059669;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
-header.top{border-bottom:1px solid var(--line);background:var(--panel)}
-.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
-header.top .wrap{padding-top:36px;padding-bottom:28px}
-.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
-h1{font-size:30px;line-height:1.2;margin:0 0 10px;font-weight:700}
-.lede{color:var(--muted);max-width:760px;margin:0}
-nav.toc{position:sticky;top:0;z-index:5;background:rgba(251,250,247,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
-nav.toc .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
-nav.toc a{white-space:nowrap;color:var(--muted);text-decoration:none;font-size:13px;padding:4px 10px;border-radius:999px}
-nav.toc a:hover{background:var(--soft);color:var(--ink)}
-section{padding:40px 0 8px;scroll-margin-top:44px}
-h2{font-size:22px;margin:0 0 6px}
-h2 .num{color:var(--muted);font-weight:500;margin-right:6px}
-h3{font-size:16px;margin:26px 0 8px}
-p.note{color:var(--muted);margin:4px 0 14px;max-width:820px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:14px 0}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:22px}
-.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-.kpi .v{font-size:26px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
-.kpi .l{font-size:12.5px;color:var(--muted);margin-top:4px}
-.callout{border-left:3px solid var(--accent);background:var(--panel);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;max-width:900px}
-.callout ul{margin:6px 0 0;padding-left:18px}
-.callout li{margin:3px 0}
-table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
-th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}
-th{font-size:12px;color:var(--muted);font-weight:600;background:var(--soft);position:sticky;top:0}
-th:first-child,td:first-child,th.l,td.l{text-align:left}
-.scroll{overflow-x:auto}
-tr.click{cursor:pointer}
-tr.click:hover td{background:#f7f5ef}
-tr.sel td{background:#eef3f8}
-.model{display:flex;align-items:center;gap:8px;white-space:nowrap}
-.model img{width:20px;height:20px;border-radius:4px}
-.model .prov{color:var(--muted);font-size:12px}
-code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
-.tabs button{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:5px 12px;border-radius:999px;font-size:13px;cursor:pointer}
-.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media (max-width:860px){.grid2{grid-template-columns:1fr}}
-.plot{width:100%;min-height:320px}
-.detail{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 28px}
-.detail h4{margin:0 0 6px;font-size:13px;color:var(--muted);font-weight:600}
-.bar{display:grid;grid-template-columns:150px 1fr 64px;align-items:center;gap:8px;font-size:12.5px;margin:3px 0}
-.bar .track{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}
-.bar .fill{height:100%;border-radius:4px}
-.bar .val{text-align:right;font-variant-numeric:tabular-nums}
-.chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--soft);margin:2px 4px 2px 0}
-.chip.timeout{background:#fbe3de;color:var(--bad)}
-.chip.invalid_answer{background:#fdf0d8;color:#8a5a00}
-.chip.ok{background:#e9eef5;color:#2f4f73}
-.diagram{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
-.diagram .box{flex:1 1 200px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-.diagram .box b{display:block;margin-bottom:4px}
-.diagram .arrow{align-self:center;color:var(--muted);font-size:20px}
-.formula td{text-align:left}
-footer{color:var(--muted);font-size:12.5px;padding:40px 0 60px;border-top:1px solid var(--line);margin-top:40px}
+body{margin:0;background:#fff;color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue","Noto Sans","Apple SD Gothic Neo","Malgun Gothic",Arial,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:28px 24px 60px}
+h1{font-size:26px;font-weight:600;margin:0 0 6px}
+.subtitle{color:var(--muted);margin:0 0 8px}
+h2{font-size:21px;font-weight:600;margin:38px 0 14px;padding-bottom:8px;border-bottom:1px solid #dededf;scroll-margin-top:12px}
+h3{font-size:17px;font-weight:600;margin:24px 0 8px}
+p{margin:0 0 12px}
+.desc{font-style:italic;color:var(--text);max-width:900px}
+a{color:#2761b6}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
 .muted{color:var(--muted)}
+nav.toc{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:10px 0 6px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+nav.toc a{color:var(--muted2);text-decoration:none}
+nav.toc a:hover{color:var(--ink);text-decoration:underline}
+
+/* ---- cards (html-chart-card) ---- */
+.card{width:100%;border:1px solid var(--border);border-radius:8px;background:#fff;margin:10px 0 24px;color:var(--ink)}
+.card-head{padding:14px 16px 8px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.kicker{color:var(--muted2);font-size:11px;font-weight:750;letter-spacing:.02em;text-transform:uppercase}
+.card-title{width:max-content;max-width:100%;margin:2px 0 0;padding-bottom:8px;border-bottom:1px solid var(--border);font-size:16px;line-height:1.25;font-weight:700}
+.card-note{padding:12px 16px 0;color:var(--muted2);font-size:12px;line-height:1.45}
+.card-body{padding:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:0 18px}
+
+/* ---- bars ---- */
+.bar-row{display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr) 64px;gap:10px;align-items:center;margin:8px 0}
+.bar-label{min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:7px;text-align:right;color:#233044;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+.bar-track{min-width:0;height:16px;background:var(--line);border-radius:999px;overflow:hidden;display:flex}
+.bar-fill{height:100%;border-radius:999px}
+.bar-track.stack .bar-fill{border-radius:0}
+.bar-value{color:var(--ink);font-size:12px;line-height:1.25;font-weight:800;white-space:nowrap}
+.logo{width:18px;height:18px;object-fit:contain;flex:0 0 auto}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted2);margin:4px 0 6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+/* ---- leaderboard dashboard (mpd) ---- */
+.mpd{display:grid;grid-template-columns:minmax(260px,36%) minmax(0,1fr);gap:16px;margin:8px 0 28px}
+.mpd-left,.mpd-right{min-width:0;border:1px solid var(--border);border-radius:8px;background:#fff}
+.mpd-left{overflow:hidden}
+.mpd-head{padding:14px 16px 10px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.mpd-head h4{margin:2px 0 0;font-size:16px;line-height:1.25;display:flex;align-items:center;gap:8px}
+.mpd-row{width:100%;display:grid;grid-template-columns:36px minmax(0,1fr) 78px;gap:8px;align-items:center;padding:10px 14px;border:0;border-bottom:1px solid var(--line);background:#fff;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.mpd-row:hover,.mpd-row:focus{background:var(--soft);outline:none}
+.mpd-row.sel{background:#f1f5f9}
+.mpd-rank{font-size:12px;font-weight:800;color:#1f2937}
+.mpd-name{min-width:0;display:flex;align-items:center;gap:7px;font-size:12.5px;line-height:1.25;font-weight:650}
+.mpd-name span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mpd-name small{display:block;color:var(--muted);font-weight:500;font-size:11px}
+.mpd-score{text-align:right;font-size:12.5px;line-height:1.25;font-weight:800;color:var(--score)}
+.mpd-score small{display:block;color:var(--muted);font-size:11px;font-weight:500}
+.mpd-chart{padding:16px;min-width:0}
+.back{border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:7px 14px;font-weight:700;cursor:pointer;font:inherit;font-weight:700}
+.back:hover{background:var(--soft)}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.metric{border:1px solid #e5e7eb;border-radius:8px;padding:10px}
+.metric span{display:block;color:var(--muted);font-size:11px}
+.metric strong{display:block;margin-top:4px;font-size:16px;font-variant-numeric:tabular-nums}
+.subgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.subcard{min-width:0;border:1px solid #e5e7eb;border-radius:8px;padding:12px}
+.subcard h5{margin:0 0 8px;font-size:13px}
+.subcard .bar-row{grid-template-columns:minmax(90px,140px) minmax(60px,1fr) 52px;margin:6px 0}
+@media (max-width:820px){.mpd{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.subgrid{grid-template-columns:1fr}.bar-row{grid-template-columns:minmax(92px,136px) minmax(0,1fr) 56px}}
+
+/* ---- heatmap tables ---- */
+.scroll{max-width:100%;overflow-x:auto}
+table.matrix{width:max-content;min-width:100%;border-collapse:separate;border-spacing:3px;font-size:12px;table-layout:fixed}
+table.matrix th{color:#334155;font-weight:700;text-align:center;line-height:1.15;padding:6px 4px;background:var(--soft);border-radius:4px}
+table.matrix .row-head{position:sticky;left:0;z-index:2;width:220px;min-width:220px;text-align:right;font-weight:650;padding-right:8px;white-space:nowrap;background:var(--soft)}
+table.matrix .row-head .in{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+table.matrix td.cell{min-width:120px;height:30px;border-radius:6px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
+table.matrix td.cell small{display:block;font-weight:500;font-size:10px;opacity:.85}
+table.matrix td.empty{background:#f1f5f9;color:#64748b;border-radius:6px;text-align:center;font-weight:500}
+.scale{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted2);margin-top:10px}
+.scale .ramp{width:180px;height:10px;border-radius:5px}
+
+/* ---- plain tables ---- */
+table.plain{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.plain th,table.plain td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}
+table.plain th{font-size:11.5px;color:#334155;font-weight:700;background:var(--soft)}
+table.plain th.l,table.plain td.l{text-align:left}
+.name{display:flex;align-items:center;gap:7px;white-space:nowrap;font-weight:650}
+
+/* ---- tabs ---- */
+.tabs{display:flex;gap:6px;width:fit-content;max-width:100%;padding:4px;margin:8px 0 12px;border:1px solid var(--border);border-radius:8px;background:var(--soft);overflow-x:auto}
+.tabs button{border:0;border-radius:6px;padding:8px 14px;color:#334155;background:transparent;white-space:nowrap;font:inherit;font-size:13px;cursor:pointer}
+.tabs button.on,.tabs button:hover{color:#0f172a;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.10)}
+
+/* ---- misc ---- */
+.chip{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:999px;background:#eef2f7;margin:2px 4px 2px 0;white-space:nowrap}
+.chip.timeout{background:#fee2e2;color:#b91c1c}
+.chip.invalid_answer{background:#fef3c7;color:#92400e}
+.flow{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+.flow .step{flex:1 1 220px;border:1px solid #e5e7eb;border-radius:8px;padding:12px}
+.flow .step b{display:block;margin-bottom:4px;font-size:13px}
+.flow .arrow{align-self:center;color:var(--muted);font-size:18px}
+.plot{width:100%;min-height:320px}
+footer{color:var(--muted);font-size:12px;margin-top:40px;padding-top:14px;border-top:1px solid #dededf}
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap">
-  <p class="eyebrow">CSAT Economics · LLM Benchmark · 2027 update</p>
-  <h1>Can LLMs solve Korean CSAT economics problems they have never seen?</h1>
-  <p class="lede">A cross-generator benchmark: four frontier models rewrite past CSAT and mock-exam economics items into new variants, and every model is scored only on variants written by <em>other</em> models. A separate check runs the 2027 CSAT itself.</p>
-  <div class="kpis" id="kpis"></div>
-</div></header>
+<main>
+<h1>CSAT Economics Model Performance Visualization</h1>
+<p class="subtitle">2027 update · Cross-generator variant benchmark on Korean CSAT economics items</p>
+<nav class="toc">
+  <a href="#leaderboard">Leaderboard</a><a href="#summary">1. Summary</a><a href="#design">2. Benchmark Design</a>
+  <a href="#cross">3. Generator × Solver</a><a href="#breakdown">4. Breakdowns</a><a href="#similarity">5. Similarity</a>
+  <a href="#cost">6. Cost And Speed</a><a href="#errors">7. Error Analysis</a><a href="#csat2027">8. 2027 CSAT</a>
+  <a href="#previous">9. Previous Round</a><a href="#method">Methodology</a>
+</nav>
 
-<nav class="toc"><div class="wrap">
-  <a href="#summary">Summary</a><a href="#design">1 Design</a><a href="#leaderboard">2 Leaderboard</a>
-  <a href="#cross">3 Generator × Solver</a><a href="#breakdown">4 Breakdowns</a><a href="#similarity">5 Similarity</a>
-  <a href="#cost">6 Cost & Speed</a><a href="#errors">7 Errors</a><a href="#csat2027">8 2027 CSAT</a>
-  <a href="#previous">9 Previous round</a><a href="#method">Methodology</a>
-</div></nav>
-
-<main class="wrap">
-
-<section id="summary">
-  <h2>Summary</h2>
-  <div class="callout" id="summaryText"></div>
-</section>
-
-<section id="design">
-  <h2><span class="num">1</span>Benchmark design</h2>
-  <p class="note">Each generator model produced variants of the original items with one of two prompting methods. A generator never solves its own variants. Solar Pro 4 does not generate, so it solves every variant.</p>
-  <div class="diagram" id="designDiagram"></div>
-  <div class="grid2">
-    <div class="card"><h3 style="margin-top:0">Variant items by generator and method</h3><div id="genMethodTable" class="scroll"></div></div>
-    <div class="card"><h3 style="margin-top:0">Original items by source exam and year</h3><div id="origTable" class="scroll"></div>
-      <p class="note" style="margin-top:10px">CSAT = official exam; MCSAT6 / MCSAT9 = June / September mock exams of the same academic year. The 2027 CSAT is <b>not</b> among the originals; it is tested separately in section 8.</p></div>
+<h2 id="leaderboard">Leaderboard</h2>
+<div class="mpd">
+  <div class="mpd-left">
+    <div class="mpd-head"><div><div class="kicker">Model performance</div><h4>Leaderboard Rankings</h4></div></div>
+    <div id="mpdList"></div>
   </div>
-  <div class="card" id="validationCard"></div>
-</section>
+  <div class="mpd-right" id="mpdRight"></div>
+</div>
 
-<section id="leaderboard">
-  <h2><span class="num">2</span>Leaderboard (paper Table 1)</h2>
-  <p class="note">Sorted by Overall Pass@1. Each solver saw a different item set (it skips its own variants), so the item counts differ. Click a model to see its sub-scores.</p>
-  <div class="card scroll"><table id="lbTable"></table></div>
-  <div class="card" id="lbDetail"></div>
-</section>
+<h2 id="summary">1. Summary</h2>
+<p class="desc" id="summaryLead"></p>
+<div class="card">
+  <div class="card-head"><div><div class="kicker">At a glance</div><div class="card-title">Benchmark in numbers</div></div></div>
+  <div class="card-body"><div class="metrics" id="kpis" style="margin:0"></div></div>
+</div>
+<div class="card">
+  <div class="card-head"><div><div class="kicker">Findings</div><div class="card-title">Key findings</div></div></div>
+  <div class="card-body" id="findings" style="padding-top:6px"></div>
+</div>
 
-<section id="cross">
-  <h2><span class="num">3</span>Generator × solver (paper Table A1)</h2>
-  <p class="note">Overall Pass@1 for every generator–solver pair. Blank cells are self-generated sets, excluded by design. Read a row to see how hard that generator's variants were.</p>
-  <div class="card"><div id="crossPlot" class="plot"></div></div>
-</section>
-
-<section id="breakdown">
-  <h2><span class="num">4</span>Breakdowns</h2>
-  <p class="note" id="breakdownNote"></p>
-  <div class="tabs" id="bdTabs"></div>
-  <div class="card"><div id="bdPlot" class="plot"></div><p class="note" id="bdComp"></p></div>
-</section>
-
-<section id="similarity">
-  <h2><span class="num">5</span>Similarity to the original item</h2>
-  <p class="note">Cosine similarity between each variant and its original item. Lower similarity means the variant is further from anything a model could have memorised.</p>
-  <div class="grid2">
-    <div class="card"><h3 style="margin-top:0">Variants by similarity and method</h3><div id="simHist" class="plot"></div></div>
-    <div class="card"><h3 style="margin-top:0">Overall Pass@1 by similarity</h3><div id="simAcc" class="plot"></div></div>
+<h2 id="design">2. Benchmark Design</h2>
+<p class="desc">Each generator model rewrote the original items into variants with one of two prompting methods. A generator never solves its own variants. Solar Pro 4 does not generate, so it solves every variant.</p>
+<div class="card">
+  <div class="card-head"><div><div class="kicker">Pipeline</div><div class="card-title">Cross-generator design</div></div></div>
+  <div class="card-body"><div class="flow" id="flow"></div></div>
+</div>
+<div class="grid2">
+  <div class="card">
+    <div class="card-head"><div><div class="kicker">Variants</div><div class="card-title">Variant items by generator and method</div></div></div>
+    <div class="card-body scroll" id="genMethod"></div>
   </div>
-  <p class="note" id="simNote"></p>
-</section>
-
-<section id="cost">
-  <h2><span class="num">6</span>Cost, speed and tokens</h2>
-  <p class="note">Total cost depends on how many items a model solved, so cost is shown per 100 items. Response time excludes timeouts. All models ran with API default settings (no reasoning-effort option sent).</p>
-  <div class="grid2">
-    <div class="card"><h3 style="margin-top:0">Average response time vs. cost per 100 items</h3><div id="costPlot" class="plot"></div></div>
-    <div class="card"><h3 style="margin-top:0">Average tokens per item</h3><div id="tokPlot" class="plot"></div></div>
+  <div class="card">
+    <div class="card-head"><div><div class="kicker">Originals</div><div class="card-title">Original items by exam and year</div></div></div>
+    <div class="card-body scroll" id="origTable"></div>
+    <div class="card-note" style="padding-bottom:14px;margin-top:-8px">CSAT = official exam; MCSAT6 / MCSAT9 = June / September mock exams. The 2027 CSAT is not among the originals; it is tested separately in section 8.</div>
   </div>
-</section>
+</div>
+<p class="desc" id="validation"></p>
 
-<section id="errors">
-  <h2><span class="num">7</span>Errors and missed items</h2>
-  <p class="note">A wrong result is one of: an incorrect answer, an invalid answer (no parsable final choice), or a timeout. With accuracy near the ceiling, the individual misses are the most informative part of the benchmark.</p>
-  <div class="grid2">
-    <div class="card"><h3 style="margin-top:0">Wrong results by type</h3><div id="errPlot" class="plot"></div></div>
-    <div class="card"><h3 style="margin-top:0">How many solvers missed each variant</h3><div id="missPlot" class="plot"></div></div>
+<h2 id="cross">3. Generator × Solver</h2>
+<p class="desc">Overall Pass@1 for every generator–solver pair (paper Table A1). Grey cells are self-generated sets, excluded by design. Read a row to see how hard that generator's variants were.</p>
+<div class="card">
+  <div class="card-head"><div><div class="kicker">Heatmap</div><div class="card-title">Generator × solver heatmap: Overall Pass@1 (%)</div></div></div>
+  <div class="card-body"><div class="scroll" id="crossTable"></div><div class="scale" id="crossScale"></div></div>
+</div>
+
+<h2 id="breakdown">4. Breakdowns</h2>
+<p class="desc" id="breakdownNote"></p>
+<div class="tabs" id="bdTabs"></div>
+<div class="card">
+  <div class="card-head"><div><div class="kicker">Heatmap</div><div class="card-title" id="bdTitle"></div></div></div>
+  <div class="card-body"><div class="scroll" id="bdTable"></div><div class="scale" id="bdScale"></div></div>
+</div>
+
+<h2 id="similarity">5. Similarity To The Original</h2>
+<p class="desc">Cosine similarity between each variant and its original item. Lower similarity means the variant is further from anything a model could have memorised.</p>
+<div class="grid2">
+  <div class="card">
+    <div class="card-head"><div><div class="kicker">Distribution</div><div class="card-title">Variants by similarity and method</div></div></div>
+    <div class="card-body"><div id="simHist" class="plot"></div></div>
   </div>
-  <h3>Variants missed by at least one of the four frontier models</h3>
-  <p class="note">Item metadata only; item text is not published. Chips show every solver that missed the item and how.</p>
-  <div class="card scroll"><table id="failTable"></table></div>
-</section>
+  <div class="card">
+    <div class="card-head"><div><div class="kicker">Accuracy</div><div class="card-title">Overall Pass@1 by similarity</div></div></div>
+    <div class="card-body"><div id="simAcc" class="plot"></div></div>
+  </div>
+</div>
+<p class="desc" id="simNote"></p>
 
-<section id="csat2027">
-  <h2><span class="num">8</span>2027 CSAT (held-out exam)</h2>
-  <p class="note" id="csatNote"></p>
-  <div class="card scroll"><table id="csatTable"></table></div>
-  <div class="card" id="csatComp"></div>
-</section>
+<h2 id="cost">6. Cost And Speed</h2>
+<p class="desc" id="costNote"></p>
+<div class="card">
+  <div class="card-head"><div><div class="kicker">Scatter</div><div class="card-title">Cost per 100 items vs average response time</div></div></div>
+  <div class="card-body"><div id="costPlot" class="plot" style="min-height:420px"></div></div>
+</div>
+<div class="grid2">
+  <div class="card">
+    <div class="card-head"><div><div class="kicker">Efficiency</div><div class="card-title">Cost efficiency (correct ÷ cost × 0.001)</div></div></div>
+    <div class="card-body" id="costEff"></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="kicker">Efficiency</div><div class="card-title">Speed efficiency (correct answers per second)</div></div></div>
+    <div class="card-body" id="speedEff"></div>
+  </div>
+</div>
+<div class="card">
+  <div class="card-head"><div><div class="kicker">Tokens</div><div class="card-title">Average output tokens per item</div></div></div>
+  <div class="card-note">Reasoning tokens are the internal-reasoning part of billed output. All models ran with API default settings (no reasoning-effort option sent).</div>
+  <div class="card-body"><div class="legend"><span><i style="background:#1e3a8a"></i>Reasoning</span><span><i style="background:#7dd3fc"></i>Other output</span></div><div id="tokBars"></div></div>
+</div>
 
-<section id="previous">
-  <h2><span class="num">9</span>Previous round (July 2026)</h2>
-  <p class="note">The first version of this report evaluated ten model configurations on the <b>original</b> 300 items (CSAT, MCSAT6 and MCSAT9, 2022–2026). The two rounds use different models, items and settings, so their numbers are not directly comparable.</p>
-  <div class="card scroll"><table>
-    <thead><tr><th>Model (configuration)</th><th>Overall Pass@1</th><th>Error rate</th><th>Avg. time (s)</th></tr></thead>
+<h2 id="errors">7. Error Analysis</h2>
+<p class="desc">A wrong result is an incorrect answer, an invalid answer (no parsable final choice), or a timeout. Accuracy is near the ceiling, so the individual misses are the most informative part of the benchmark.</p>
+<div class="grid2">
+  <div class="card">
+    <div class="card-head"><div><div class="kicker">Error count</div><div class="card-title">Wrong results by model (cases)</div></div></div>
+    <div class="card-body"><div class="legend"><span><i style="background:#94a3b8"></i>Incorrect</span><span><i style="background:#f59e0b"></i>Invalid answer</span><span><i style="background:#ef4444"></i>Timeout</span></div><div id="errBars"></div></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="kicker">Distribution</div><div class="card-title">Solvers that missed each variant</div></div></div>
+    <div class="card-body" id="missBars"></div>
+  </div>
+</div>
+<div class="card">
+  <div class="card-head"><div><div class="kicker">Item list</div><div class="card-title">Variants missed by at least one frontier model</div></div></div>
+  <div class="card-note">Item metadata only; item text is not published. Chips list every solver that missed the item and how.</div>
+  <div class="card-body scroll"><table class="plain" id="failTable"></table></div>
+</div>
+
+<h2 id="csat2027">8. 2027 CSAT</h2>
+<p class="desc" id="csatNote"></p>
+<div class="card">
+  <div class="card-head"><div><div class="kicker">Held-out exam</div><div class="card-title">2027 CSAT results by model</div></div></div>
+  <div class="card-body scroll"><table class="plain" id="csatTable"></table></div>
+</div>
+<div class="card">
+  <div class="card-head"><div><div class="kicker">Items</div><div class="card-title">2027 CSAT item composition</div></div></div>
+  <div class="card-body" id="csatComp"></div>
+</div>
+
+<h2 id="previous">9. Previous Round</h2>
+<p class="desc">The July 2026 version of this report evaluated ten model configurations on the 300 <b>original</b> items (CSAT, MCSAT6 and MCSAT9, 2022–2026). Models, items and settings differ, so the two rounds are not directly comparable.</p>
+<div class="card">
+  <div class="card-head"><div><div class="kicker">July 2026</div><div class="card-title">Overall Pass@1 by model (original 300 items)</div></div></div>
+  <div class="card-body" id="prevBars"></div>
+  <div class="card-note" style="padding-bottom:14px;margin-top:-8px">In that round the spread was wide (40.7–100). In this round four of five solvers are above 99 on unseen variants, so the benchmark now separates models mainly by reliability, cost and speed.</div>
+</div>
+
+<h2 id="method">Methodology</h2>
+<div class="card">
+  <div class="card-head"><div><div class="kicker">Definitions</div><div class="card-title">Metrics (paper Table 1 and Table A1)</div></div></div>
+  <div class="card-body scroll"><table class="plain">
+    <thead><tr><th class="l">Metric</th><th class="l">Definition</th></tr></thead>
     <tbody>
-      <tr><td>GPT-5.3 Codex (high)</td><td>100.0%</td><td>0.0%</td><td>15.4</td></tr>
-      <tr><td>Gemini 3.1 Pro (default)</td><td>99.7%</td><td>0.0%</td><td>15.2</td></tr>
-      <tr><td>Gemini 3.1 Pro (xhigh)</td><td>99.3%</td><td>0.0%</td><td>16.0</td></tr>
-      <tr><td>Grok-4 (default)</td><td>92.7%</td><td>6.3%</td><td>72.3</td></tr>
-      <tr><td>Grok-4 (max)</td><td>91.7%</td><td>6.3%</td><td>68.9</td></tr>
-      <tr><td>K-Exaone 236B (default)</td><td>66.3%</td><td>33.0%</td><td>115.8</td></tr>
-      <tr><td>GPT-5.3 Codex (default)</td><td>54.3%</td><td>0.0%</td><td>1.4</td></tr>
-      <tr><td>Claude Sonnet 4.5 (default)</td><td>53.3%</td><td>0.0%</td><td>2.3</td></tr>
-      <tr><td>Claude Sonnet 4.5 (max)</td><td>52.3%</td><td>0.0%</td><td>2.2</td></tr>
-      <tr><td>Solar Pro3 (default)</td><td>40.7%</td><td>0.0%</td><td>5.3</td></tr>
+      <tr><td class="l">Overall Pass@1</td><td class="l">correct / items. Timeouts and invalid answers count as wrong.</td></tr>
+      <tr><td class="l">Valid-Response Pass@1</td><td class="l">correct / (items − timeouts). Invalid answers still count as wrong.</td></tr>
+      <tr><td class="l">Error rate</td><td class="l">(timeouts + invalid answers) / items. A response-failure rate, not 1 − Pass@1.</td></tr>
+      <tr><td class="l">Known cost (USD)</td><td class="l">Cost from reported token usage and public list prices; rows with unknown cost add 0.</td></tr>
+      <tr><td class="l">Average response time</td><td class="l">Elapsed seconds (including retries and waits) over non-timeout items / number of those items.</td></tr>
+      <tr><td class="l">Cost efficiency</td><td class="l">(correct / known cost) × 0.001</td></tr>
+      <tr><td class="l">Speed efficiency</td><td class="l">Correct non-timeout items / total seconds.</td></tr>
     </tbody></table></div>
-  <p class="note">In that round the gap between models was wide (40.7–100%). In this round, four of five solvers are above 98.6% even on unseen variants, so the benchmark now separates models mainly by reliability, cost and speed.</p>
-</section>
+  <div class="card-note" style="padding-bottom:14px;margin-top:-8px">Pass@1, one attempt per item; retries only for network errors. All models were called with API default settings. The build script recomputes Table 1 and Table A1 from item-level results and checks them against the evaluation summary sheets before publishing.</div>
+</div>
 
-<section id="method">
-  <h2>Methodology</h2>
-  <div class="card"><table class="formula">
-    <thead><tr><th>Metric</th><th>Definition</th></tr></thead>
-    <tbody>
-      <tr><td>Overall Pass@1</td><td>correct / items. Timeouts and invalid answers count as wrong.</td></tr>
-      <tr><td>Valid-Response Pass@1</td><td>correct / (items − timeouts). Invalid answers still count as wrong.</td></tr>
-      <tr><td>Error rate</td><td>(timeouts + invalid answers) / items. A response-failure rate, not 1 − Pass@1.</td></tr>
-      <tr><td>Known cost (USD)</td><td>Sum of costs computed from reported token usage and public list prices; rows with unknown cost add 0.</td></tr>
-      <tr><td>Average response time</td><td>Total elapsed seconds (including retries and waits) over non-timeout items / number of those items.</td></tr>
-      <tr><td>Cost efficiency</td><td>(correct / known cost) × 0.001</td></tr>
-      <tr><td>Speed efficiency</td><td>Correct non-timeout items / total seconds (correct answers per second).</td></tr>
-    </tbody></table>
-    <p class="note" style="margin-top:12px">Pass@1, single attempt per item; retries only for network errors. All models were called with API default settings. Every variant passed both an LLM consistency check and a researcher review. The build script recomputes Table 1 and Table A1 from item-level results and checks them against the evaluation summary sheets before publishing.</p>
-  </div>
-</section>
-
-<footer>Built <span id="built"></span> from item-level evaluation results. Source: <a href="https://github.com/kwon51/CSAT">github.com/kwon51/CSAT</a>.</footer>
+<footer>Built <span id="built"></span> from item-level evaluation results · <a href="https://github.com/kwon51/CSAT">github.com/kwon51/CSAT</a></footer>
 </main>
 
 <script>
 const D = /*__DATA__*/null;
 const P = D.providers;
-const pct = (x, d=2) => x == null ? "–" : (x*100).toFixed(d) + "%";
-const num = (x, d=1) => x == null ? "–" : Number(x).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
-const int = x => Number(x).toLocaleString("en-US");
 const $ = id => document.getElementById(id);
+const trim = (x, d=3) => x == null ? '–' : String(Number(Number(x).toFixed(d)));
+const sc = x => x == null ? '–' : trim(x*100);           // score on 0–100, up to 3 decimals
+const num = (x, d=1) => x == null ? '–' : Number(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const int = x => Number(x).toLocaleString('en-US');
 const byProv = Object.fromEntries(D.solvers.map(s => [s.provider, s]));
 const order = D.solvers.map(s => s.provider);
 const name = p => byProv[p] ? byProv[p].model : p;
-const modelCell = p => `<span class="model"><img src="${P[p].logo}" alt=""><span><span class="mono">${name(p)}</span> <span class="prov">${p}</span></span></span>`;
-const FONT = {family:'-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif', size:12, color:'#1d1d1b'};
+const logo = p => `<img class="logo" src="${P[p].logo}" alt="">`;
+const label = p => `${logo(p)}<span>${name(p)}</span>`;
+const tier = x => x >= 0.95 ? 'var(--green)' : x >= 0.8 ? 'var(--yellow)' : 'var(--red)';
+const bar = (lab, frac, val, color, extra='') => `<div class="bar-row ${extra}"><div class="bar-label">${lab}</div><div class="bar-track"><div class="bar-fill" style="width:${Math.max(0,Math.min(1,frac))*100}%;background:${color}"></div></div><div class="bar-value">${val}</div></div>`;
+
+// YlGnBu, as in the previous report
+const YGB = [[255,255,217],[237,248,177],[199,233,180],[127,205,187],[65,182,196],[29,145,192],[34,94,168],[37,52,148],[8,29,88]];
+function ygb(t){ t = Math.max(0, Math.min(1, t)); const x = t*(YGB.length-1), i = Math.min(Math.floor(x), YGB.length-2), f = x-i;
+  const c = YGB[i].map((v,k) => Math.round(v + (YGB[i+1][k]-v)*f)); return {bg:`rgb(${c})`, fg: t > 0.55 ? '#fff' : '#111827'}; }
+const HMIN = 0.75;   // heatmap colour floor; values near the ceiling need the resolution
+const heatColor = v => ygb((v - HMIN) / (1 - HMIN));
+const scaleBar = () => `<span>${HMIN*100}</span><span class="ramp" style="background:linear-gradient(90deg,${[0,.25,.5,.75,1].map(t=>ygb(t).bg).join(',')})"></span><span>100</span><span>· colour scale starts at ${HMIN*100}</span>`;
+function matrix(cols, rows){   // rows: [{head, cells:[{v, sub}|null]}]
+  let h = `<table class="matrix"><thead><tr><th class="row-head"></th>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>`;
+  rows.forEach(r => { h += `<tr><th class="row-head"><span class="in">${r.head}</span></th>` + r.cells.map(c => {
+      if (!c || c.v == null) return `<td class="empty">${c && c.empty ? c.empty : '–'}</td>`;
+      const k = heatColor(c.v); return `<td class="cell" style="background:${k.bg};color:${k.fg}">${sc(c.v)}${c.sub?`<small>${c.sub}</small>`:''}</td>`;
+    }).join('') + '</tr>'; });
+  return h + '</tbody></table>';
+}
+const FONT = {family:'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif', size:12, color:'#334155'};
 const CFG = {displayModeBar:false, responsive:true};
-const base = (extra={}) => Object.assign({font:FONT, paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', margin:{l:60,r:16,t:10,b:50}}, extra);
-const SEQ = [[0,'#b3412f'],[0.5,'#f1d7a8'],[0.85,'#cfe0ee'],[1,'#2f5d8a']];
+const base = (extra={}) => Object.assign({font:FONT, paper_bgcolor:'#fff', plot_bgcolor:'#fff', margin:{l:56,r:16,t:8,b:50},
+  xaxis:{gridcolor:'#eef2f7', linecolor:'#cbd5e1', zeroline:false}, yaxis:{gridcolor:'#eef2f7', linecolor:'#cbd5e1', zeroline:false}}, extra);
 
-// ---------- KPIs ----------
+// ---------- Leaderboard ----------
+(() => {
+  $('mpdList').innerHTML = D.solvers.map((s,i) => `<button class="mpd-row" data-p="${s.provider}"><span class="mpd-rank">#${i+1}</span>
+      <span class="mpd-name">${logo(s.provider)}<span>${s.model}<small>${s.provider} · ${int(s.items)} items</small></span></span>
+      <span class="mpd-score">${sc(s.pass1)}<small>${int(s.correct)}/${int(s.items)}</small></span></button>`).join('');
+  const overview = () => {
+    document.querySelectorAll('.mpd-row').forEach(b => b.classList.remove('sel'));
+    $('mpdRight').innerHTML = `<div class="mpd-head"><div><div class="kicker">Overall</div><h4>Overall Pass@1 by model</h4></div></div>
+      <div class="card-note">Models are sorted by Overall Pass@1. Each solver skips its own variants, so item counts differ. Click a model on the left to inspect sub-scores.</div>
+      <div class="mpd-chart">${D.solvers.map(s => bar(label(s.provider), s.pass1, sc(s.pass1), tier(s.pass1))).join('')}</div>`;
+  };
+  const detail = p => {
+    const s = byProv[p], i = order.indexOf(p);
+    document.querySelectorAll('.mpd-row').forEach(b => b.classList.toggle('sel', b.dataset.p === p));
+    const metrics = [['Overall Pass@1', sc(s.pass1)], ['Valid-Response Pass@1', sc(s.valid_pass1)], ['Error rate', trim(s.error_rate*100)+'%'],
+      ['Known cost', '$'+num(s.cost,3)], ['Cost / 100 items', '$'+num(s.cost_per_100,3)], ['Avg response time', num(s.mean_sec,3)+'s']];
+    const subs = Object.values(D.breakdowns).map(b => {
+      const r = b.solvers[p];
+      return `<div class="subcard"><h5>Score by ${b.title.toLowerCase()}</h5>${b.levels.map((l,j) => r.n[j] ?
+        bar(`<span>${l} <span class="muted" style="white-space:nowrap">(${r.n[j]})</span></span>`, r.acc[j], sc(r.acc[j]), tier(r.acc[j])) : '').join('')}</div>`;
+    }).join('');
+    $('mpdRight').innerHTML = `<div class="mpd-head"><div><div class="kicker">Rank #${i+1} · ${s.provider}</div><h4>${logo(p)}${s.model}</h4></div><button class="back" id="back">Back</button></div>
+      <div class="card-note">Sub-scores for the selected model. Solved variants written by ${s.generators.map(name).join(', ')}.</div>
+      <div class="mpd-chart"><div class="metrics">${metrics.map(([k,v])=>`<div class="metric"><span>${k}</span><strong>${v}</strong></div>`).join('')}</div>
+      <div class="subgrid">${subs}</div></div>`;
+    $('back').addEventListener('click', overview);
+  };
+  document.querySelectorAll('.mpd-row').forEach(b => b.addEventListener('click', () => detail(b.dataset.p)));
+  overview();
+})();
+
+// ---------- 1 Summary ----------
 const m = D.meta;
-const csatAll = D.csat2027.rows.every(r => r.correct === r.items);
-$('kpis').innerHTML = [
-  [int(m.rows), 'item-level evaluations'],
-  [int(m.items), 'variant items'],
-  [int(m.originals), 'original exam items'],
-  [`${m.generators} → ${m.solvers}`, 'generators → solvers'],
-  [`${D.csat2027.rows.filter(r=>r.correct===r.items).length}/${D.csat2027.rows.length}`, `models perfect on the 2027 CSAT (${D.csat2027.items} items)`],
-].map(([v,l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
 $('built').textContent = m.built;
-
-// ---------- Summary ----------
 (() => {
   const S = D.solvers, top = S.filter(s => D.frontier.includes(s.provider));
   const lo = Math.min(...top.map(s=>s.pass1)), hi = Math.max(...top.map(s=>s.pass1));
-  const sol = byProv['Upstage'];
-  const fast = [...S].sort((a,b)=>a.mean_sec-b.mean_sec)[0];
-  const cheap = [...S].sort((a,b)=>a.cost_per_100-b.cost_per_100)[0];
-  const grok = byProv['Grok'];
-  const nf = D.failures.frontier_items.length;
-  $('summaryText').innerHTML = `<b>Key findings</b><ul>
-    <li>The four frontier solvers score <b>${pct(lo,1)}–${pct(hi,1)}</b> Overall Pass@1 on variants they did not write. Differences of a few tenths of a point among them should not be read as a ranking.</li>
-    <li><span class="mono">${sol.model}</span> is the only solver clearly below the ceiling at <b>${pct(sol.pass1,1)}</b>, which makes it the most sensitive probe of item difficulty in sections 3–5.</li>
-    <li>Only <b>${nf}</b> of ${int(m.items)} variants were missed by any frontier model. Every timeout came from <span class="mono">${grok.model}</span> (${grok.timeout}), which is also the slowest (${num(grok.mean_sec)} s per item on average) because it spends far more reasoning tokens.</li>
-    <li><span class="mono">${cheap.model}</span> is the cheapest at $${num(cheap.cost_per_100,2)} per 100 items; <span class="mono">${fast.model}</span> is the fastest at ${num(fast.mean_sec)} s per item.</li>
-    <li>On the held-out <b>2027 CSAT</b>, ${csatAll ? 'all five models answered every item correctly' : 'see section 8'}.</li></ul>`;
+  const sol = byProv['Upstage'], grok = byProv['Grok'];
+  const fast = [...S].sort((a,b)=>a.mean_sec-b.mean_sec)[0], cheap = [...S].sort((a,b)=>a.cost_per_100-b.cost_per_100)[0];
+  const csatAll = D.csat2027.rows.every(r => r.correct === r.items);
+  $('summaryLead').innerHTML = `Four frontier models rewrote ${int(m.originals)} past CSAT and mock-exam economics items into ${int(m.items)} new variants, and each model was scored only on variants written by other models. Overall Pass@1 counts timeouts and invalid answers as wrong.`;
+  $('kpis').innerHTML = [[int(m.rows),'Item-level evaluations'],[int(m.items),'Variant items'],[int(m.originals),'Original exam items'],
+    [`${m.generators} → ${m.solvers}`,'Generators → solvers'],[`${D.csat2027.rows.filter(r=>r.correct===r.items).length} / ${D.csat2027.rows.length}`,`Models perfect on the 2027 CSAT (${D.csat2027.items} items)`],
+    [D.failures.frontier_items.length,'Variants missed by any frontier model']]
+    .map(([v,k]) => `<div class="metric"><span>${k}</span><strong>${v}</strong></div>`).join('');
+  $('findings').innerHTML = `<ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">
+    <li>The four frontier solvers score <b>${sc(lo)}–${sc(hi)}</b> on variants they did not write. Gaps of a few tenths of a point among them are not a meaningful ranking.</li>
+    <li>${sol.model} is the only solver clearly below the ceiling (<b>${sc(sol.pass1)}</b>), so it is the most sensitive probe of item difficulty in sections 3–5.</li>
+    <li>All ${grok.timeout} timeouts came from ${grok.model}, which is also the slowest (${num(grok.mean_sec)} s per item) because it spends far more reasoning tokens.</li>
+    <li>${cheap.model} is the cheapest ($${num(cheap.cost_per_100,2)} per 100 items); ${fast.model} is the fastest (${num(fast.mean_sec)} s per item).</li>
+    <li>On the held-out 2027 CSAT, ${csatAll ? 'all five models answered every item correctly' : 'see section 8'}.</li></ul>`;
 })();
 
-// ---------- 1 Design ----------
+// ---------- 2 Design ----------
 (() => {
   const gens = Object.keys(D.gen_items);
-  $('designDiagram').innerHTML = `
-    <div class="box"><b>${m.originals} original items</b>CSAT, June (MCSAT6) and September (MCSAT9) mock exams, 2022–2027. Each item is converted to LaTeX, including figures and tables.</div>
-    <div class="arrow">→</div>
-    <div class="box"><b>${gens.length} generators → ${int(m.items)} variants</b>${gens.map(g=>`<span class="mono">${name(g)}</span>`).join(', ')}.<br>Method 1 (${int(m.methods.method1)}): change the background and context.<br>Method 2 (${int(m.methods.method2)}): reverse-generate from the answer.</div>
-    <div class="arrow">→</div>
-    <div class="box"><b>${m.solvers} solvers, Pass@1</b>Each generator's variants are solved by the other three generators plus <span class="mono">${name('Upstage')}</span>. ${int(m.rows)} evaluations in total.</div>`;
-  const methods = ['method1','method2'];
-  let h = `<table><thead><tr><th>Generator</th><th>Method 1</th><th>Method 2</th><th>Total</th></tr></thead><tbody>`;
-  gens.forEach(g => { const r = D.gen_method[g]; h += `<tr><td>${modelCell(g)}</td>${methods.map(x=>`<td>${int(r[x]||0)}</td>`).join('')}<td><b>${int(D.gen_items[g])}</b></td></tr>`; });
-  h += `<tr><td><b>Total</b></td><td>${int(m.methods.method1)}</td><td>${int(m.methods.method2)}</td><td><b>${int(m.items)}</b></td></tr></tbody></table>`;
-  $('genMethodTable').innerHTML = h;
-  const ey = m.original_exam_year, years = Object.keys(ey).sort(), exams = ['CSAT','MCSAT6','MCSAT9'];
-  let o = `<table><thead><tr><th>Exam</th>${years.map(y=>`<th>${y}</th>`).join('')}<th>Total</th></tr></thead><tbody>`;
-  exams.forEach(e => { const row = years.map(y => (ey[y]||{})[e]||0); o += `<tr><td>${e}</td>${row.map(v=>`<td>${v||'–'}</td>`).join('')}<td><b>${row.reduce((a,b)=>a+b,0)}</b></td></tr>`; });
+  $('flow').innerHTML = `<div class="step"><b>${m.originals} original items</b>CSAT, June (MCSAT6) and September (MCSAT9) mock exams, 2022–2027, converted to LaTeX including figures and tables.</div><div class="arrow">→</div>
+    <div class="step"><b>${gens.length} generators → ${int(m.items)} variants</b>${gens.map(name).join(', ')}.<br>Method 1 (${int(m.methods.method1)}): change background and context.<br>Method 2 (${int(m.methods.method2)}): reverse-generate from the answer.</div><div class="arrow">→</div>
+    <div class="step"><b>${m.solvers} solvers, Pass@1</b>Each generator's variants are solved by the other three generators plus ${name('Upstage')}. ${int(m.rows)} evaluations in total.</div>`;
+  let h = `<table class="plain"><thead><tr><th class="l">Generator</th><th>Method 1</th><th>Method 2</th><th>Total</th></tr></thead><tbody>`;
+  gens.forEach(g => { const r = D.gen_method[g]; h += `<tr><td class="l"><span class="name">${label(g)}</span></td><td>${int(r.method1||0)}</td><td>${int(r.method2||0)}</td><td><b>${int(D.gen_items[g])}</b></td></tr>`; });
+  $('genMethod').innerHTML = h + `<tr><td class="l"><b>Total</b></td><td>${int(m.methods.method1)}</td><td>${int(m.methods.method2)}</td><td><b>${int(m.items)}</b></td></tr></tbody></table>`;
+  const ey = m.original_exam_year, years = Object.keys(ey).sort();
+  let o = `<table class="plain"><thead><tr><th class="l">Exam</th>${years.map(y=>`<th>${y}</th>`).join('')}<th>Total</th></tr></thead><tbody>`;
+  ['CSAT','MCSAT6','MCSAT9'].forEach(e => { const row = years.map(y => (ey[y]||{})[e]||0); o += `<tr><td class="l">${e}</td>${row.map(v=>`<td>${v||'–'}</td>`).join('')}<td><b>${row.reduce((a,b)=>a+b,0)}</b></td></tr>`; });
   $('origTable').innerHTML = o + '</tbody></table>';
-  $('validationCard').innerHTML = `<b>Item validation.</b> ${int(m.llm_pass)} of ${int(m.items)} variants passed the LLM item–answer consistency check and ${int(m.human_pass)} of ${int(m.items)} passed researcher review. For Method 1, ${int(m.numbers_match_m1)} of ${int(m.methods.method1)} variants keep the original numbers. Similarity to the original ranges from ${m.similarity_min} to ${m.similarity_max} (mean ${m.similarity_mean}).`;
-})();
-
-// ---------- 2 Leaderboard ----------
-(() => {
-  const cols = [
-    ['#','l'],['Solver','l'],['Items',''],['Overall Pass@1',''],['Valid-Resp. Pass@1',''],['Error rate',''],
-    ['Known cost (USD)',''],['Cost / 100 items',''],['Avg. time (s)',''],['Cost eff.',''],['Speed eff.','']];
-  let h = `<thead><tr>${cols.map(([c,k])=>`<th class="${k}">${c}</th>`).join('')}</tr></thead><tbody>`;
-  D.solvers.forEach((s,i) => {
-    h += `<tr class="click" data-p="${s.provider}"><td class="l">${i+1}</td><td class="l">${modelCell(s.provider)}</td>
-      <td>${int(s.items)}</td><td><b>${pct(s.pass1)}</b> <span class="muted">(${int(s.correct)})</span></td><td>${pct(s.valid_pass1)}</td>
-      <td>${pct(s.error_rate)}</td><td>$${num(s.cost,2)}</td><td>$${num(s.cost_per_100,2)}</td><td>${num(s.mean_sec)}</td>
-      <td>${num(s.cost_eff,3)}</td><td>${num(s.speed_eff,3)}</td></tr>`;
-  });
-  $('lbTable').innerHTML = h + '</tbody>';
-  const show = p => {
-    document.querySelectorAll('#lbTable tr.click').forEach(tr => tr.classList.toggle('sel', tr.dataset.p === p));
-    const s = byProv[p], col = P[p].color;
-    const blocks = Object.entries(D.breakdowns).map(([k,b]) => {
-      const r = b.solvers[p];
-      const bars = b.levels.map((lvl,i) => r.n[i] ? `<div class="bar"><span>${lvl} <span class="muted">(${int(r.n[i])})</span></span><div class="track"><div class="fill" style="width:${Math.max(0,(r.acc[i]-0.7)/0.3)*100}%;background:${col}"></div></div><span class="val">${pct(r.acc[i],1)}</span></div>` : '').join('');
-      return `<div><h4>${b.title}</h4>${bars}</div>`;
-    }).join('');
-    $('lbDetail').innerHTML = `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px">${modelCell(p)}
-      <span class="muted">Solved variants from: ${s.generators.map(g=>`<span class="mono">${name(g)}</span>`).join(', ')}</span></div>
-      <div class="detail">${blocks}</div><p class="note" style="margin-top:12px">Bars start at 70% to make small differences visible. Numbers in brackets are items.</p>`;
-  };
-  document.querySelectorAll('#lbTable tr.click').forEach(tr => tr.addEventListener('click', () => show(tr.dataset.p)));
-  show(order[0]);
+  $('validation').innerHTML = `Item validation: ${int(m.llm_pass)} of ${int(m.items)} variants passed the LLM item–answer consistency check and ${int(m.human_pass)} of ${int(m.items)} passed researcher review. For Method 1, ${int(m.numbers_match_m1)} of ${int(m.methods.method1)} variants keep the original numbers. Similarity to the original ranges from ${m.similarity_min} to ${m.similarity_max} (mean ${m.similarity_mean}).`;
 })();
 
 // ---------- 3 Cross ----------
 (() => {
-  const gens = Object.keys(D.gen_items), sols = order;
-  const z = [], text = [];
-  gens.forEach(g => {
-    const zr = [], tr = [];
-    sols.forEach(s => {
-      const c = D.cross.find(x => x.generator === g && x.solver === s);
-      zr.push(c ? c.pass1 : null);
-      tr.push(c ? `<b>${pct(c.pass1,1)}</b><br>${c.correct}/${c.items}` : '');
-    });
-    z.push(zr); text.push(tr);
-  });
-  Plotly.newPlot('crossPlot', [{type:'heatmap', z, x:sols.map(name), y:gens.map(g=>`${name(g)} (${D.gen_items[g]})`),
-    text, texttemplate:'%{text}', textfont:{size:12}, hovertemplate:'Generator %{y}<br>Solver %{x}<br>Pass@1 %{z:.2%}<extra></extra>',
-    colorscale:SEQ, zmin:0.8, zmax:1, xgap:3, ygap:3, colorbar:{tickformat:'.0%', thickness:10}}],
-    base({height:340, margin:{l:200,r:20,t:10,b:60}, xaxis:{title:{text:'Solver'}, side:'bottom'}, yaxis:{title:{text:''}, autorange:'reversed'}}), CFG);
+  const gens = Object.keys(D.gen_items);
+  $('crossTable').innerHTML = matrix(order.map(p => `${logo(p)}<br>${name(p)}`), gens.map(g => ({
+    head: `${label(g)} <span class="muted">(${D.gen_items[g]})</span>`,
+    cells: order.map(s => { const c = D.cross.find(x => x.generator === g && x.solver === s);
+      return c ? {v:c.pass1, sub:`${c.correct}/${c.items}`} : {v:null, empty:'self'}; })
+  })));
+  $('crossScale').innerHTML = scaleBar();
 })();
 
 // ---------- 4 Breakdowns ----------
 (() => {
-  $('breakdownNote').innerHTML = `Overall Pass@1 by item attribute. Because each frontier solver skips its own variants, its mix of generators differs, so small gaps between solvers can come from that mix. <span class="mono">${name('Upstage')}</span> solved every variant and is the cleanest comparison across attributes. Colour scale starts at 80%.`;
+  $('breakdownNote').innerHTML = `Overall Pass@1 by item attribute. Each frontier solver skips its own variants, so its generator mix differs and small gaps between solvers can come from that mix. ${name('Upstage')} solved every variant and is the cleanest comparison across attributes.`;
   const keys = Object.keys(D.breakdowns);
   $('bdTabs').innerHTML = keys.map((k,i)=>`<button data-k="${k}" class="${i?'':'on'}">${D.breakdowns[k].title}</button>`).join('');
   const draw = k => {
-    const b = D.breakdowns[k];
-    const z = order.map(p => b.solvers[p].acc);
-    const text = order.map(p => b.solvers[p].acc.map((a,i)=> a==null?'':`<b>${pct(a,1)}</b><br>n=${b.solvers[p].n[i]}`));
-    Plotly.react('bdPlot', [{type:'heatmap', z, x:b.levels, y:order.map(name), text, texttemplate:'%{text}', textfont:{size:12},
-      hovertemplate:'%{y}<br>%{x}<br>Pass@1 %{z:.2%}<extra></extra>', colorscale:SEQ, zmin:0.8, zmax:1, xgap:3, ygap:3,
-      colorbar:{tickformat:'.0%', thickness:10}}],
-      base({height:330, margin:{l:150,r:20,t:10,b:70}, yaxis:{autorange:'reversed'}}), CFG);
-    const c = D.composition[k];
-    $('bdComp').innerHTML = 'Variant items: ' + c.levels.map((l,i)=>`<span class="chip">${l}: ${int(c.items[i])}</span>`).join('');
+    const b = D.breakdowns[k], c = D.composition[k];
+    $('bdTitle').textContent = `Model by ${b.title.toLowerCase()} heatmap: Overall Pass@1 (%)`;
+    $('bdTable').innerHTML = matrix(b.levels.map((l,i)=>`${l}<br><span class="muted" style="font-weight:500">${int(c.items[i])} items</span>`),
+      order.map(p => ({head: label(p), cells: b.solvers[p].acc.map((a,i) => ({v:a, sub:`n=${b.solvers[p].n[i]}`}))})));
+    $('bdScale').innerHTML = scaleBar();
     document.querySelectorAll('#bdTabs button').forEach(bt => bt.classList.toggle('on', bt.dataset.k === k));
   };
   document.querySelectorAll('#bdTabs button').forEach(bt => bt.addEventListener('click', () => draw(bt.dataset.k)));
@@ -344,41 +407,58 @@ $('built').textContent = m.built;
 (() => {
   const s = D.similarity;
   Plotly.newPlot('simHist', [
-    {type:'bar', name:'Method 1 (context change)', x:s.bins, y:s.items.method1, marker:{color:'#9bb7d4'}},
-    {type:'bar', name:'Method 2 (reverse generation)', x:s.bins, y:s.items.method2, marker:{color:'#2f5d8a'}}],
-    base({barmode:'stack', height:320, legend:{orientation:'h', y:-0.25}, xaxis:{title:{text:'Cosine similarity to original'}}, yaxis:{title:{text:'Variant items'}}}), CFG);
-  Plotly.newPlot('simAcc', order.map(p => ({type:'scatter', mode:'lines+markers', name:name(p), x:s.bins, y:s.solvers[p].acc,
-      customdata:s.solvers[p].n, hovertemplate:'%{x}: %{y:.2%} (n=%{customdata})<extra>'+name(p)+'</extra>',
+    {type:'bar', name:'Method 1 (context change)', x:s.bins, y:s.items.method1, marker:{color:'#7fcdbb'}},
+    {type:'bar', name:'Method 2 (reverse generation)', x:s.bins, y:s.items.method2, marker:{color:'#225ea8'}}],
+    base({barmode:'stack', height:320, legend:{orientation:'h', y:-0.25}, xaxis:{title:{text:'Cosine similarity to original'}, linecolor:'#cbd5e1'}, yaxis:{title:{text:'Variant items'}, gridcolor:'#eef2f7'}}), CFG);
+  Plotly.newPlot('simAcc', order.map(p => ({type:'scatter', mode:'lines+markers', name:name(p), x:s.bins, y:s.solvers[p].acc.map(v=>v==null?null:v*100),
+      customdata:s.solvers[p].n, hovertemplate:'%{x}: %{y:.2f} (n=%{customdata})<extra>'+name(p)+'</extra>',
       line:{color:P[p].color, width:2}, marker:{size:7}})),
-    base({height:320, legend:{orientation:'h', y:-0.25}, xaxis:{title:{text:'Cosine similarity to original'}}, yaxis:{tickformat:'.0%', range:[0.75,1.01]}}), CFG);
-  const u = s.solvers['Upstage'];
-  $('simNote').innerHTML = `Method 1 keeps more of the original wording (mean similarity ${s.mean_by_method.method1}) than Method 2 (${s.mean_by_method.method2}). The frontier solvers stay near 100% at every similarity level, so memorisation of the original items does not explain their scores. For <span class="mono">${name('Upstage')}</span>, Pass@1 ranges from ${pct(Math.min(...u.acc.filter(x=>x!=null)),1)} to ${pct(Math.max(...u.acc.filter(x=>x!=null)),1)} across bins, and it is <em>lower</em> on variants closer to the original. That pattern follows the method mix: Method 1 variants, which keep more of the original, are harder for it (${pct(D.breakdowns.method.solvers.Upstage.acc[0],1)} vs. ${pct(D.breakdowns.method.solvers.Upstage.acc[1],1)} on Method 2).`;
+    base({height:320, legend:{orientation:'h', y:-0.25}, xaxis:{title:{text:'Cosine similarity to original'}, linecolor:'#cbd5e1'}, yaxis:{title:{text:'Overall Pass@1'}, range:[75,101], gridcolor:'#eef2f7'}}), CFG);
+  const u = s.solvers['Upstage'].acc.filter(x=>x!=null), mu = D.breakdowns.method.solvers.Upstage.acc;
+  $('simNote').innerHTML = `Method 1 keeps more of the original wording (mean similarity ${s.mean_by_method.method1}) than Method 2 (${s.mean_by_method.method2}). The frontier solvers stay near 100 at every similarity level, so memorisation of the original items does not explain their scores. ${name('Upstage')} ranges from ${sc(Math.min(...u))} to ${sc(Math.max(...u))} and is <em>lower</em> on variants closer to the original; this follows the method mix, since Method 1 variants are harder for it (${sc(mu[0])} vs ${sc(mu[1])} on Method 2).`;
 })();
 
 // ---------- 6 Cost & speed ----------
 (() => {
   const S = D.solvers;
-  Plotly.newPlot('costPlot', S.map(s => ({type:'scatter', mode:'markers+text', name:s.model, x:[s.mean_sec], y:[s.cost_per_100],
-      text:[s.model], textposition:'top center', marker:{size:10+30*(s.pass1-0.85)/0.15, color:s.color, line:{color:'#fff',width:1}},
-      hovertemplate:`${s.model}<br>Avg. time %{x:.1f} s<br>$%{y:.2f} per 100 items<br>Pass@1 ${pct(s.pass1)}<extra></extra>`})),
-    base({height:340, showlegend:false, xaxis:{title:{text:'Average response time (s)'}, rangemode:'tozero'}, yaxis:{title:{text:'USD per 100 items'}, rangemode:'tozero'}}), CFG);
-  Plotly.newPlot('tokPlot', [
-    {type:'bar', name:'Output (excl. reasoning)', x:S.map(s=>s.model), y:S.map(s=>s.out_tokens - s.reasoning_tokens), marker:{color:'#9bb7d4'}},
-    {type:'bar', name:'Reasoning', x:S.map(s=>s.model), y:S.map(s=>s.reasoning_tokens), marker:{color:'#2f5d8a'}}],
-    base({barmode:'stack', height:340, legend:{orientation:'h', y:-0.3}, yaxis:{title:{text:'Tokens per item'}}}), CFG);
+  const byEff = k => [...S].sort((a,b)=>b[k]-a[k]);
+  const ce = byEff('cost_eff')[0], se = byEff('speed_eff')[0];
+  $('costNote').innerHTML = `Cost depends on how many items a model solved, so cost is compared per 100 items. Response time excludes timeouts. ${ce.model} achieved the highest cost efficiency (correct answers ÷ cost) and ${se.model} the highest speed efficiency (correct answers ÷ total response time) among the five solvers.`;
+  const LBL = {OpenAI:[-60,-34], Upstage:[70,-10], Gemini:[60,-34]};   // label offsets to avoid overlap
+  const xs = S.map(s=>s.mean_sec), ys = S.map(s=>s.cost_per_100);
+  const xmax = Math.max(...xs)*1.15, ymax = Math.max(...ys)*1.2;
+  Plotly.newPlot('costPlot', [{type:'scatter', mode:'markers', x:xs, y:ys, marker:{size:1, color:'rgba(0,0,0,0)'},
+      hovertemplate:S.map(s=>`${s.model}<br>Avg %{x:.3f}s · $%{y:.3f} / 100 items<br>Pass@1 ${sc(s.pass1)}<extra></extra>`)}],
+    base({height:420, showlegend:false, margin:{l:64,r:24,t:16,b:56},
+      xaxis:{title:{text:'Average response time (s)'}, range:[0,xmax], gridcolor:'#eef2f7', linecolor:'#cbd5e1', zeroline:false},
+      yaxis:{title:{text:'Cost per 100 items (USD)'}, range:[0,ymax], gridcolor:'#eef2f7', linecolor:'#cbd5e1', zeroline:false},
+      images:S.map(s=>({source:s.logo, xref:'x', yref:'y', x:s.mean_sec, y:s.cost_per_100, sizex:xmax*0.045, sizey:ymax*0.07, xanchor:'center', yanchor:'middle', layer:'above'})),
+      annotations:S.map(s=>({x:s.mean_sec, y:s.cost_per_100, xref:'x', yref:'y', text:`${s.model}<br>$${num(s.cost_per_100,3)} · ${num(s.mean_sec,3)}s`,
+        showarrow:true, arrowcolor:'#94a3b8', arrowwidth:1, ax:(LBL[s.provider]||[0,-38])[0], ay:(LBL[s.provider]||[0,-38])[1], font:{size:11, color:'#1f2937'}, bgcolor:'rgba(255,255,255,.92)', bordercolor:'#e5e7eb', borderpad:3}))}), CFG);
+  const effBars = (k, d) => { const arr = byEff(k), mx = arr[0][k]; return arr.map(s => bar(label(s.provider), s[k]/mx, num(s[k], d), '#225ea8')).join(''); };
+  $('costEff').innerHTML = effBars('cost_eff', 3);
+  $('speedEff').innerHTML = effBars('speed_eff', 3);
+  const tmax = Math.max(...S.map(s=>s.out_tokens));
+  $('tokBars').innerHTML = S.map(s => `<div class="bar-row"><div class="bar-label">${label(s.provider)}</div><div class="bar-track stack">
+      <div class="bar-fill" style="width:${s.reasoning_tokens/tmax*100}%;background:#1e3a8a"></div><div class="bar-fill" style="width:${(s.out_tokens-s.reasoning_tokens)/tmax*100}%;background:#7dd3fc"></div></div>
+      <div class="bar-value">${int(Math.round(s.out_tokens))}</div></div>`).join('');
 })();
 
 // ---------- 7 Errors ----------
 (() => {
-  const f = D.failures, kinds = [['incorrect','Incorrect answer','#c9a27a'],['invalid','Invalid answer','#e0b04f'],['timeout','Timeout','#b3412f']];
-  Plotly.newPlot('errPlot', kinds.map(([k,l,c]) => ({type:'bar', name:l, x:order.map(name), y:order.map(p=>f.status_by_solver[p][k]), marker:{color:c}})),
-    base({barmode:'stack', height:320, legend:{orientation:'h', y:-0.3}, yaxis:{title:{text:'Wrong results'}}}), CFG);
-  const md = f.miss_distribution, ks = Object.keys(md);
-  Plotly.newPlot('missPlot', [{type:'bar', x:ks.map(k=>k==='0'?'0 (all correct)':k), y:ks.map(k=>md[k]), marker:{color:'#2f5d8a'}, text:ks.map(k=>int(md[k])), textposition:'outside'}],
-    base({height:320, xaxis:{title:{text:`Solvers that missed the variant (of ${f.solvers_per_item})`}, type:'category'}, yaxis:{title:{text:'Variant items'}, type:'log'}}), CFG);
-  let h = `<thead><tr><th class="l">Variant</th><th class="l">Original</th><th class="l">Generator</th><th class="l">Method</th><th class="l">Category</th><th class="l">Reasoning</th><th>Pts</th><th class="l">Figure</th><th class="l">Missed by</th></tr></thead><tbody>`;
+  const f = D.failures;
+  const tot = p => { const x = f.status_by_solver[p]; return x.incorrect + x.invalid + x.timeout; };
+  const mx = Math.max(...order.map(tot));
+  $('errBars').innerHTML = order.map(p => { const x = f.status_by_solver[p];
+    const seg = (n,c) => n ? `<div class="bar-fill" style="width:${n/mx*100}%;background:${c}"></div>` : '';
+    return `<div class="bar-row"><div class="bar-label">${label(p)}</div><div class="bar-track stack">${seg(x.incorrect,'#94a3b8')}${seg(x.invalid,'#f59e0b')}${seg(x.timeout,'#ef4444')}</div><div class="bar-value">${tot(p)} cases</div></div>`; }).join('')
+    + `<div class="card-note" style="padding:6px 0 0">Out of ${order.map(p=>int(byProv[p].items)).join(' / ')} items respectively.</div>`;
+  const md = f.miss_distribution, ks = Object.keys(md), mm = Math.max(...ks.map(k=>md[k]));
+  $('missBars').innerHTML = ks.map(k => bar(k === '0' ? 'Missed by none' : `Missed by ${k}`, Math.log10(md[k]+1)/Math.log10(mm+1), `${int(md[k])} items`, k==='0'?'#41b6c4':'#225ea8')).join('')
+    + `<div class="card-note" style="padding:6px 0 0">Each variant was solved by ${f.solvers_per_item} models. Bar length is on a log scale.</div>`;
+  let h = `<thead><tr><th class="l">Variant</th><th class="l">Generator</th><th class="l">Method</th><th class="l">Category</th><th class="l">Reasoning</th><th>Pts</th><th class="l">Figure</th><th class="l">Missed by</th></tr></thead><tbody>`;
   f.frontier_items.forEach(it => {
-    h += `<tr><td class="l mono">${it.prob_id}</td><td class="l mono">${it.original}</td><td class="l mono">${name(it.generator)}</td><td class="l">${it.method==='method1'?'M1':'M2'}</td>
+    h += `<tr><td class="l mono">${it.prob_id}</td><td class="l"><span class="name">${label(it.generator)}</span></td><td class="l">${it.method==='method1'?'M1':'M2'}</td>
       <td class="l">${it.category}</td><td class="l">${it.reasoning}</td><td>${it.point}</td><td class="l">${it.image==='Image'?'Yes':'–'}</td>
       <td class="l">${it.missed_by.map(x=>`<span class="chip ${x.status}">${name(x.solver)}${x.status==='ok'?'':' · '+x.status.replace('_answer','')}</span>`).join('')}</td></tr>`;
   });
@@ -388,12 +468,20 @@ $('built').textContent = m.built;
 // ---------- 8 2027 CSAT ----------
 (() => {
   const c = D.csat2027;
-  $('csatNote').innerHTML = `The ${c.items} economics items of the 2027 CSAT were converted to LaTeX and given to each solver unchanged (no variants). ${c.in_variant_pool ? '' : 'The 2027 CSAT was not used as a source for any variant, so it is held out from the rest of the benchmark.'} It is a small set; a perfect score shows the exam is within reach, not that the models differ.`;
-  let h = `<thead><tr><th class="l">Solver</th><th>Correct</th><th>Pass@1</th><th>Avg. time (s)</th><th>Known cost (USD)</th></tr></thead><tbody>`;
-  c.rows.forEach(r => { h += `<tr><td class="l">${modelCell(r.provider)}</td><td>${r.correct} / ${r.items}</td><td><b>${pct(r.pass1,0)}</b></td><td>${num(r.mean_sec)}</td><td>$${num(r.cost,3)}</td></tr>`; });
+  $('csatNote').innerHTML = `The ${c.items} economics items of the 2027 CSAT were converted to LaTeX and given to each solver unchanged (no variants). ${c.in_variant_pool ? '' : 'The 2027 CSAT was not a source for any variant, so it is held out from the rest of the benchmark.'} With only ${c.items} items, a perfect score shows the exam is within reach rather than separating the models.`;
+  let h = `<thead><tr><th class="l">Model</th><th>Correct</th><th>Pass@1</th><th>Avg response time (s)</th><th>Known cost (USD)</th></tr></thead><tbody>`;
+  c.rows.forEach(r => { h += `<tr><td class="l"><span class="name">${label(r.provider)}</span></td><td>${r.correct} / ${r.items}</td><td><b style="color:var(--score)">${sc(r.pass1)}</b></td><td>${num(r.mean_sec,3)}</td><td>$${num(r.cost,3)}</td></tr>`; });
   $('csatTable').innerHTML = h + '</tbody>';
-  $('csatComp').innerHTML = '<b>Item composition</b><br>' + Object.entries(c.composition).map(([k,v]) =>
-    `<div style="margin-top:6px"><span class="muted">${k}:</span> ${Object.entries(v).map(([l,n])=>`<span class="chip">${l}: ${n}</span>`).join('')}</div>`).join('');
+  $('csatComp').innerHTML = Object.entries(c.composition).map(([k,v]) =>
+    `<div style="margin:4px 0"><span class="muted" style="display:inline-block;min-width:110px">${k}</span>${Object.entries(v).map(([l,n])=>`<span class="chip">${l}: ${n}</span>`).join('')}</div>`).join('');
+})();
+
+// ---------- 9 Previous round (static, from the July 2026 report) ----------
+(() => {
+  const prev = [['GPT-5.3 Codex (high)','openai',100],['Gemini 3.1 Pro (default)','google',99.667],['Gemini 3.1 Pro (xhigh)','google',99.333],
+    ['Grok-4 (default)','xai',92.667],['Grok-4 (max)','xai',91.667],['K-Exaone 236B (default)','exaone.webp',66.333],['GPT-5.3 Codex (default)','openai',54.333],
+    ['Claude Sonnet 4.5 (default)','anthropic',53.333],['Claude Sonnet 4.5 (max)','anthropic',52.333],['Solar Pro3 (default)','solar',40.667]];
+  $('prevBars').innerHTML = prev.map(([n,l,v]) => bar(`${l?`<img class="logo" src="logos/${l.includes('.')?l:l+'.svg'}" alt="">`:''}<span>${n}</span>`, v/100, trim(v), tier(v/100))).join('');
 })();
 </script>
 </body>

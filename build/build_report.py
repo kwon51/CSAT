@@ -56,8 +56,8 @@ REASONING_EN = {
     "해석": "Interpretation",
 }
 METHOD_EN = {
-    "method1": "Method 1: context change",
-    "method2": "Method 2: answer-based reverse generation",
+    "method1": "M1: context change",
+    "method2": "M2: reverse generation",
 }
 
 
